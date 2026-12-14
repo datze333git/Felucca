@@ -28,6 +28,7 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
     return 0;
 }
 
+#define FELUCCA_EASEL_STORAGE 1           /* as easel_main.c: the Easel image only */
 #include "../firmware/src/storage.c"
 #include "../firmware/src/easel/easel_engine.c"
 #include "../firmware/src/easel/easel_ui.c"

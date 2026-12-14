@@ -30,13 +30,23 @@
  * kind (type OBJ_FM6VB, not an st_load object); a new bank is first staged in the autosave's older copy (fm6_vbank.c). */
 enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK = OBJ_UPRESET0 + 2, OBJ_UPFM6,
        OBJ_AUTOSAVE, OBJ_COUNT };
-/* EASAL (ARCHITECTURE_BUCHLA.md §M3): 32 patch slots + slot 31 is the autosave.
- * They live right after the Felucca objects in the enum and map onto the 256 KB
- * of FL_DATA at 0xA0000 (the Felucca user-sample / preset-bank areas, unused by
- * the Easel build). Each slot is a normal A/B sector pair with the same commit
- * record semantics; easel_preset.c validates its own payload magic on load. */
+/* EASEL only (ARCHITECTURE_BUCHLA.md M3), compile-time: FELUCCA_EASEL_STORAGE=1 adds 32 patch slots (slot 31 is the
+ * autosave) right after the Felucca objects, on the 256 KB at 0xA0000..0xDFFFF (the Felucca user-sample / preset-bank
+ * area, unused by the Easel image). Each slot is a normal A/B sector pair with the same commit-record semantics;
+ * easel_preset.c validates its own payload magic on load. Default 0 = Felucca: the object ids end at OBJ_COUNT, the
+ * code is that of v1.8.2 and no id >= OBJ_COUNT can reach the flash. Only easel_main.c and the Easel host tests set
+ * it to 1; tools/build.py and the Felucca build never do. (Easel slot 22 has the id 32 = OBJ_FM6VB; the FM6 voice
+ * bank is never written by the Easel image and its sector, 0xE7000, is outside the Easel range.) */
+#ifndef FELUCCA_EASEL_STORAGE
+#define FELUCCA_EASEL_STORAGE 0
+#endif
+#if FELUCCA_EASEL_STORAGE
 #define OBJ_EASEL0  OBJ_COUNT
 #define OBJ_EASEL_N 32u                        /* 64 sectors = 0xA0000 .. 0xDFFFF (end 0xE0000 = FL_DATA_HI) */
+#define ST_OBJ_END  (OBJ_EASEL0 + OBJ_EASEL_N) /* the first id that is not an object */
+#else
+#define ST_OBJ_END  OBJ_COUNT
+#endif
 #define OBJ_FM6VB 32u                          /* the voice bank's commit records (fm6_vbank.c; >= OBJ_COUNT: st_load
                                                 * never takes one, no object here takes its sectors) */
 
@@ -70,8 +80,10 @@ static uint32_t st_crc32(const void *p, uint32_t n) { return ~st_crc32_add(0xFFF
 
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
 {
-    if (obj >= OBJ_EASEL0)                               /* EASAL preset slots first: OBJ_EASEL0 = OBJ_COUNT */
+#if FELUCCA_EASEL_STORAGE
+    if (obj >= OBJ_EASEL0)                               /* Easel patch slots first: OBJ_EASEL0 = OBJ_COUNT */
         return 0xA0000u + (obj - OBJ_EASEL0) * 2u * ST_SECTOR + copy * ST_SECTOR;
+#endif
     if (obj == OBJ_SETTINGS)
         return 0xFC000u + copy * ST_SECTOR;
     if (obj == OBJ_FM6BANK || obj == OBJ_UPFM6)          /* (the same pair: see the flash map) */
@@ -87,7 +99,7 @@ static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4), section(".pool"
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
-    if (obj >= OBJ_EASEL0 + OBJ_EASEL_N || copy > 1u)
+    if (obj >= ST_OBJ_END || copy > 1u)
         return -1;
     if (st_read(st_sector(obj, copy), h, sizeof *h))
         return -1;
@@ -134,7 +146,7 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 {
     uint32_t i;
     st_hdr_t h;
-    if (obj >= OBJ_EASEL0 + OBJ_EASEL_N || st_current(obj, &h) < 0 || h.len > max)
+    if (obj >= ST_OBJ_END || st_current(obj, &h) < 0 || h.len > max)
         return -1;
     for (i = 0; i < h.len; i++)
         ((uint8_t *)dst)[i] = st_buf[i];
@@ -147,7 +159,7 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
     uint32_t seq, base, off;
     int cur, rc;
     st_hdr_t h;
-    if (obj >= OBJ_EASEL0 + OBJ_EASEL_N || len > ST_PAYLOAD_MAX || to > 1)
+    if (obj >= ST_OBJ_END || len > ST_PAYLOAD_MAX || to > 1)
         return -1;
     cur = st_current(obj, &h);
     seq = cur < 0 ? 0u : h.seq;
