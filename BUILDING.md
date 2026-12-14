@@ -120,6 +120,19 @@ cost (`tests/cpu_baseline.txt`, `tests/target_budget.txt`). After an intended ch
 the sound, `GOLDEN_UPDATE=1 sh tests/run_tests.sh` rewrites the hashes; `BUDGET_UPDATE=1`
 does the same for the cost files.
 
+### Easel (branch `easal`)
+
+```
+sh tests/run_easel_tests.sh            # Easel only: goldens, gate, MIDI, USB disconnect, presets, storage; no build needed
+sh tests/run_rc.sh                     # builds Felucca AND Easel in a copy under /tmp, runs the Felucca target budget there
+EASAL_BUILD=1 ./build.sh --release 1.0.0-rc2     # the Easel package: build/easel-1.0.0-rc2.fwsc, identity FM-1_EASAL
+```
+
+`tests/run_tests.sh` needs a Felucca build (`./build.sh` without `EASAL_BUILD`) because it reads `build/felucca.dis`; it
+stops with a message if the last build was the Easel one. Every build writes `build/felucca.*`, so build Easel releases
+in a copy (as `run_rc.sh` does) when you need to keep those files. Builds are reproducible: two builds of the same commit
+give the same SHA-256. The Easel storage slots exist only with `FELUCCA_EASEL_STORAGE=1` (set by `easel_main.c`).
+
 ## Install
 
 Use the web installer in Chrome or Edge:

@@ -31,7 +31,7 @@ when `EASAL_BUILD=1` (single-core: `FELUCCA_CPU2` forced off).
 ### KEEP (shared building blocks / infrastructure)
 - `firmware/src/obv_dsp.h`, `firmware/src/obv_tables.h` — OberVave fixed-point DSP primitives + tables (generated).
 - `firmware/src/lcd.c`, `firmware/src/gfx.c` — panel/OLED driver + drawing primitives.
-- `firmware/src/storage.c`, `firmware/src/storage_hw.c`, `firmware/src/settings_persist.c` — safe A/B-sector flash storage (patch storage reuses `OBJ_UPRESET0` pairs).
+- `firmware/src/storage.c`, `firmware/src/storage_hw.c`, `firmware/src/settings_persist.c` — safe A/B-sector flash storage (Easel patch slots are extra A/B pairs at `0xA0000..0xDFFFF`, compiled in only with `FELUCCA_EASEL_STORAGE=1`, which `easel_main.c` sets; a Felucca build never sees them).
 - `tests/` (host unit/regression tests) and `web/` (WASM emulator) — must keep building/running.
 - `tools/build.py`, `tools/fm1pkg_make.py` — packaging; `EASAL_BUILD=1` already switches identity + main TU.
 
@@ -272,6 +272,9 @@ firmware builds clean, the M2 golden renders are untouched.
 - `tests/test_easel_midi.c` feeds the ring on host.
 
 ### Flash presets (`easel_preset.c` + the `storage.c` extension)
+- (RC2) The extension is compile-time: `storage.c` only has `OBJ_EASEL0` when `FELUCCA_EASEL_STORAGE=1`
+  (default 0 = Felucca v1.8.2 code; ids >= `OBJ_COUNT` then reach no flash). `easel_main.c` and the Easel
+  host tests set it; `tools/build.py` never does. `tests/storage_easel_test.c` counts flash accesses in both modes.
 - `storage.c` gained `OBJ_EASEL0 = OBJ_COUNT` .. +31: 32 A/B sector pairs
   mapped to `0xA0000..0xDFFFF` (256 KB of `FL_DATA` unused by the Easel build:
   sample slots + upreset bank are Felucca app areas, decoupled), reusing the
@@ -368,3 +371,12 @@ Plan: `PLAN_V1_POLISH.md`. Tests: `test_easel_clock_seq`, `_arp`, `_218e_notes`,
 **Build.** `EASAL_BUILD=1 ./build.sh --release 1.0.0`: image 83960 B (limit 581564), `.ram_text` has no calls, 0 64-bit division references, no heap in `firmware/src/easel`.
 
 WASM ⏳ · on-device flash ⏳ (manual, by the user).
+
+## 12. RC2 changes (reliability)
+
+- **Storage switch** `FELUCCA_EASEL_STORAGE` (see section 11): Felucca behaviour restored, Easel slots Easel-only.
+- **Output gate with release tail** (`firmware/src/easel/easel_gate.h`, used by `audio_block()`): `ei_note` (keys, MIDI, Pulser, arp gate) only OPENS the gate. After the last source the output stays open until it has been below -72 dBFS (peak 8 of Q15) for 16 blocks (46 ms), or for 3445 blocks (10 s, hard limit); the closing block fades linearly to 0. Single writer (audio ISR), no division, no heap. The engine and the envelope are unchanged; all 13 goldens are byte-identical.
+- **Note owners** `EASEL_OWN_KEY` 1, `EASEL_OWN_USB` 2, `EASEL_OWN_TRS` 4 (`EASEL_OWN_MIDI` = 2|4). `easel_midi_poll` takes the owner from `midi_in_source` (1 USB, 2 TRS).
+- **USB device-mode disconnect**: `usb.c` sets `midi_usb_lost` only in host mode. `easel_main.c` now passes `usb.up && usb.config && !usb.suspended` to `easel_midi_usb_link()` once per main-loop pass; a falling edge (cable pull, host sleep, bus reset) releases the USB-owned notes. Keys and TRS notes are kept. The BSP is read, not changed.
+- **Tests**: `tests/run_easel_tests.sh` (standalone, 28 steps), `tests/run_rc.sh` (Felucca target budget + Easel build in a /tmp copy), `tests/storage_easel_test.c`, `tests/test_easel_gate.c`, `tests/test_easel_usb_disconnect.c`.
+- **Not done / known**: unverified on hardware (see HARDWARE_VALIDATION.md); the MIDI CC map table, 8-character preset names and the host layout-lint target from the V1 plan are not implemented; `firmware/src/easel_only.c` and `firmware/easel/tests/` are unused by any build or test (kept, see RELEASE_NOTES.md).
