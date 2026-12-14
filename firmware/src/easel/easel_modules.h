@@ -226,7 +226,9 @@ typedef enum {
 } easel_arp_mode_t;
 
 #define EASEL_OWN_KEY   1u      /* note owner: the touch keys   */
-#define EASEL_OWN_MIDI  2u      /* note owner: MIDI note-on     */
+#define EASEL_OWN_USB   2u      /* note owner: USB-MIDI note-on */
+#define EASEL_OWN_TRS   4u      /* note owner: TRS-MIDI note-on */
+#define EASEL_OWN_MIDI  (EASEL_OWN_USB | EASEL_OWN_TRS)   /* either MIDI input */
 #define EASEL_OWN_ALL   0xFFu
 #define EASEL_NOTES_MAX 16u
 

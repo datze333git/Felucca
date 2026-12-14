@@ -39,9 +39,16 @@ static void m_cc_set(int32_t *dst, uint32_t d1, uint32_t ms, easel_ui_state_t *u
     ui->last_activity_ms = ms;
 }
 
-static void midi_msg(easel_engine_state_t *eng, easel_ui_state_t *ui,
-                     uint32_t pkt, uint32_t ms)
+/* the note owner of an input: 1 = USB, 2 = TRS (usb.c midi_in_source); anything else counts as both */
+static uint8_t m_owner(uint32_t src)
 {
+    return src == 1u ? EASEL_OWN_USB : src == 2u ? EASEL_OWN_TRS : EASEL_OWN_MIDI;
+}
+
+static void midi_msg(easel_engine_state_t *eng, easel_ui_state_t *ui,
+                     uint32_t pkt, uint32_t ms, uint32_t src)
+{
+    const uint8_t own = m_owner(src);
     uint32_t st = (pkt >> 8) & 0xFFu, ch = st & 0x0Fu;
     uint32_t d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
     int32_t v;
@@ -59,14 +66,14 @@ static void midi_msg(easel_engine_state_t *eng, easel_ui_state_t *ui,
         if (d2) {
             v = (int32_t)(1024 + ((int32_t)d2 * 31743u) / 127);
             if (v > 32767) v = 32767;
-            easel_engine_note_on_own((int32_t)d1 << 8, v, EASEL_OWN_MIDI);
+            easel_engine_note_on_own((int32_t)d1 << 8, v, own);
         } else {
-            easel_engine_note_off_own((int32_t)d1 << 8, EASEL_OWN_MIDI);
+            easel_engine_note_off_own((int32_t)d1 << 8, own);
         }
         ui->last_activity_ms = ms;
         break;
     case 0x80u:                         /* note off */
-        easel_engine_note_off_own((int32_t)d1 << 8, EASEL_OWN_MIDI);
+        easel_engine_note_off_own((int32_t)d1 << 8, own);
         ui->last_activity_ms = ms;
         break;
     case 0xB0u:                         /* CC map */
@@ -135,10 +142,10 @@ void easel_midi_poll(easel_engine_state_t *eng, easel_ui_state_t *ui, uint32_t m
     while (mi_r != mi_w) {
         uint32_t at = mi_r % EASEL_MIDI_MQ;
         uint32_t pkt = midi_in_q[at];
-        (void)midi_in_source[at];
+        uint32_t src = midi_in_source[at];
         (void)midi_in_ms[at];
         mi_r++;
-        midi_msg(eng, ui, pkt, ms);
+        midi_msg(eng, ui, pkt, ms, src);
     }
 }
 
@@ -147,8 +154,22 @@ uint8_t easel_midi_held(void)
     return easel_engine_count_owner(EASEL_OWN_MIDI);
 }
 
-/* the USB host went away: a MIDI note-off will never come */
+/* the USB host went away: a note-off will never come. Only USB-owned notes go: keys and TRS-MIDI notes stay */
 void easel_midi_usb_lost(void)
 {
-    easel_engine_release_owner(EASEL_OWN_MIDI);
+    easel_engine_release_owner(EASEL_OWN_USB);
+}
+
+/* USB device-mode link, called once per main-loop pass: up = configured by a host and not suspended. A cable pull,
+ * a host that sleeps or a bus reset ends the link, and the host will never send the note-offs of the notes it held,
+ * so the USB-owned notes are released on the falling edge. A reconnect needs nothing: the next note-on starts a new
+ * note. Returns 1 on the falling edge. */
+static uint8_t m_usb_was_up;
+uint8_t easel_midi_usb_link(uint8_t up)
+{
+    uint8_t fell = (uint8_t)(m_usb_was_up && !up);
+    m_usb_was_up = up ? 1u : 0u;
+    if (fell)
+        easel_midi_usb_lost();
+    return fell;
 }

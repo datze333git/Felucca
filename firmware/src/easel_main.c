@@ -46,9 +46,12 @@ void easel_ui_input_probe(uint32_t col, uint32_t v, uint32_t pressed);
 #define OUT_SHIFT 7u                /* Q15 -> 24-bit, -6 dBFS ceiling (as audio.c) */
 static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
 
-/* the audio gate: sound only while a note key is held, a MIDI note is held
- * or the pulser is running (the pulser + seq can drone without keys). */
+/* the audio gate: sound while a note key is held, a MIDI note is held or the pulser is running (the pulser + seq
+ * can drone without keys). ei_note only opens it; after the last source the release tail plays out (easel_gate.h,
+ * private to the audio ISR). */
+#include "easel/easel_gate.h"
 static volatile uint32_t ei_note;
+static easel_gate_t ei_gate;
 
 static volatile uint32_t fm1_ms;    /* ms since boot (TIMER4 based); a static tentative:
                                     * merged with the copy in usb.c (same TU) */
@@ -67,7 +70,8 @@ static volatile uint32_t fm1_ms;    /* ms since boot (TIMER4 based); a static te
 #include "midi_uart.c"            /* TRS MIDI IN -> midi_in_q (source 2) */
 #include "fm1_flash.h"
 #include "storage_hw.c"           /* st_read/st_erase/st_prog on the FM-1 NOR (uses abuf) */
-#include "storage.c"              /* the A/B commit-record store (now with OBJ_EASEL0..+31) */
+#define FELUCCA_EASEL_STORAGE 1   /* the Easel patch slots OBJ_EASEL0..+31 exist only in this image */
+#include "storage.c"              /* the A/B commit-record store */
 
 /* --------------------------------------------- the Easel app layers ---- */
 #include "easel/easel_ui.h"
@@ -115,7 +119,7 @@ static void audio_block(int32_t *out, uint32_t n)
     static int32_t L[CTL], R[CTL];
     uint32_t i;
     easel_engine_process(L, R, n);
-    if (!ei_note) {
+    if (!easel_gate_block(&ei_gate, ei_note, L, R, n)) {    /* muted: nothing plays and the tail is gone */
         for (i = 0; i < n; i++) { out[2u * i] = 0; out[2u * i + 1u] = 0; }
         return;
     }
@@ -285,6 +289,8 @@ static void fm1_main(void)
             ui.last_autosave_ms = m;
             ui.dirty = 0;
         }
+        /* USB device mode: a cable pull, a sleeping host or a bus reset sends no note-off (usb.config 0 / suspended) */
+        easel_midi_usb_link((uint8_t)(usb.up && *(volatile uint8_t *)&usb.config && !*(volatile uint8_t *)&usb.suspended));
         if (midi_usb_lost) {                /* the host went away: no note-off will come */
             midi_usb_lost = 0;
             easel_midi_usb_lost();

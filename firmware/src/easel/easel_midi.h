@@ -17,6 +17,7 @@
 
 extern void easel_midi_poll(easel_engine_state_t *eng, easel_ui_state_t *ui, uint32_t ms);
 extern uint8_t easel_midi_held(void);   /* MIDI-owned notes held (audio gate) */
-extern void easel_midi_usb_lost(void);  /* USB host gone: release the MIDI-owned notes */
+extern void easel_midi_usb_lost(void);  /* USB host gone: release the USB-owned notes (keys, TRS stay) */
+extern uint8_t easel_midi_usb_link(uint8_t up);   /* device-mode link, once per loop: releases on a falling edge */
 
 #endif /* EASEL_MIDI_H */
