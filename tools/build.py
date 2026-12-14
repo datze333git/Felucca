@@ -49,12 +49,12 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_900"                # package identity; release builds are FM-1_9XY
+PRODUCT = "FM-1_EASAL" if os.environ.get("EASAL_BUILD") == "1" else "FM-1_900"   # package identity; release builds are FM-1_9XY
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/felucca.c)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (1.6.1): the second core is built in, its entry and
 # stacks (firmware/bsp/chip/fm1_cpu1.S) linked and its waiting loop (.c1_text) checked; MENU > SYSTEM > 2ND CORE starts it
 # (OFF by default: one core, as 1.6). FELUCCA_CPU2=0: none of it is built (1.6's one-core code and RAM)
-CPU2 = os.environ.get("FELUCCA_CPU2") != "0"
+CPU2 = False if os.environ.get("EASAL_BUILD") == "1" else os.environ.get("FELUCCA_CPU2") != "0"
 
 
 def toolchain():
@@ -218,9 +218,10 @@ def build_app():
     # felucca.c goes to LLVM IR without the optimizer, the main-loop functions (UI, stores, editor) are
     # marked minsize (tools/size_fns.py), then the IR is compiled at -Os. FELUCCA_SIZE=0: -Os everywhere
     size = os.environ.get("FELUCCA_SIZE") != "0"
+    main_src = FW / "src" / ("easel_main.c" if os.environ.get("EASAL_BUILD") == "1" else "felucca.c")
     cmain = (("cc", *flags, "-S", "-emit-llvm", "-Xclang", "-disable-llvm-optzns", "-c",
-              FW / "src" / "felucca.c", "-o", OUT / "felucca.ll") if size else
-             ("cc", *flags, "-c", FW / "src" / "felucca.c", "-o", OUT / "felucca.o"))
+              main_src, "-o", OUT / "felucca.ll") if size else
+             ("cc", *flags, "-c", main_src, "-o", OUT / "felucca.o"))
     (OUT / "fm1_cpu1.o").unlink(missing_ok=True)
     tc_all(("cc", "-c", hal_file("crt0.S"), "-o", OUT / "crt0.o"),
            ("cc", "-c", hal_file("fm1_vec.S"), "-o", OUT / "fm1_vec.o"),
@@ -398,6 +399,9 @@ def main():
         PRODUCT = "FM-1_9" + m[1] + m[2]
         VERSION = "v" + a.release.lower()      # e.g. v1.0, v1.1-rc1
         name = f"felucca-{a.release}.fwsc"
+    if os.environ.get("EASAL_BUILD") == "1":   # Easel-only identity (override any release identity)
+        PRODUCT = "FM-1_EASAL"
+        name = f"easel-{a.release}.fwsc" if a.release else "easel.fwsc"
     if not (FW / "engines" / "src" / "felucca_engine.h").exists():
         raise SystemExit("firmware/engines is empty: the Felucca-Engines submodule "
                          "(git submodule update --init, or clone with --recurse-submodules)")

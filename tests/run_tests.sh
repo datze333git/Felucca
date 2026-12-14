@@ -491,6 +491,50 @@ else
     echo "== skip hostsim (run ./build.sh once)"
 fi
 
+# EASEL (ARCHITECTURE_BUCHLA.md M2): the Buchla 208C / 218e module set. Each
+# module renders a deterministic golden WAV (tests/easel_golden/); the golden
+# files are regenerated with make-golden (see the M2 section of the doc) and
+# any change in the DSP fails the byte-for-byte diff here.
+EASEL_CC="$CC -O2 -w -Itests -Ifirmware/src -Ifirmware/src/easel"
+if [ -d firmware/src/easel ] && [ -f firmware/src/obv_tables.h ]; then
+    mkdir -p "$OUT"
+    for m in osc modosc wavefolder dual_lpg seq_5step env pulser random 218e inverter patchbay fx_spring; do
+        $EASEL_CC -o "$OUT/test_easel_$m" "tests/test_easel_$m.c"
+        run "Easel $m golden render" "$OUT/test_easel_$m" "$OUT/test_easel_$m.wav"
+        diff -q "$OUT/test_easel_$m.wav" "tests/easel_golden/$m.wav" >/dev/null 2>&1 || {
+            echo "== FAIL: Easel $m golden WAV differs from tests/easel_golden/$m.wav"
+            fail=1
+        }
+    done
+    $EASEL_CC -o "$OUT/test_easel_engine" tests/test_easel_engine.c
+    run "Easel full engine render" "$OUT/test_easel_engine" "$OUT/easel_full.wav"
+    diff -q "$OUT/easel_full.wav" "tests/easel_golden/full.wav" >/dev/null 2>&1 || {
+        echo "== FAIL: Easel full-engine golden WAV differs from tests/easel_golden/full.wav"
+        fail=1
+    }
+    # M3 logic tests (no golden WAV): the UI state machine, the MIDI parser
+    # over the shared ring, and the flash preset store on a simulated NOR.
+    # V1 polish: clock / sequencer, arpeggiator, 218e note list, envelope + glide timing
+    mkdir -p "$OUT/easel_ui"
+    for t in ui midi preset clock_seq arp 218e_notes env_timing ui_pages; do
+        if $EASEL_CC -o "$OUT/test_easel_$t" "tests/test_easel_$t.c"; then
+            run "Easel $t logic" "$OUT/test_easel_$t"
+        else
+            echo "== FAIL: Easel $t did not compile"
+            fail=1
+        fi
+    done
+    # the splash + every page on the real gfx.c (ppm renders in $OUT/easel_ui, layout lint)
+    if $EASEL_CC -w -Ibuild/gen -o "$OUT/test_easel_splash" tests/test_easel_splash.c; then
+        run "Easel splash + page renders" "$OUT/test_easel_splash"
+    else
+        echo "== FAIL: Easel splash did not compile"
+        fail=1
+    fi
+else
+    echo "== skip Easel module tests (no firmware/src/easel / obv_tables.h)"
+fi
+
 # ASan + UBSan: the stored-data and protocol paths, and short fuzz runs (fixed seeds: the same inputs every run)
 SAN="-O1 -g -fsanitize=address,undefined -fno-sanitize=signed-integer-overflow,shift,bounds,object-size,pointer-overflow"
 SAN="$SAN -fno-sanitize-recover=undefined -w"
