@@ -212,18 +212,20 @@ static void ed_page_seq(const easel_ui_state_t *ui, const easel_engine_state_t *
         cv_text(120, 224, &AF_S, "LATCH", EB_MID);
 }
 
-/* the 11 x 11 patch grid: a 20 px cell, an active cable a dot sized by amount
+/* the 11 x 11 patch grid: a 16 px cell, an active cable a dot sized by amount
  * (hollow = negative), the cursor double-framed, a source row "breathing"
- * (inverted label) while its signal is non-zero */
+ * (inverted label) while its signal is non-zero. Only the active destination
+ * is labelled in the top row: the other ten names would just clutter the
+ * header (and they overlap at this cell pitch) */
 #define MX0 30
 #define MY0 40
 #define MC  16
 static void matrix11(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
 {
     uint32_t s, d;
-    for (d = 0; d < EASEL_PATCH_DST_COUNT; d++)
-        cv_text(MX0 + (int32_t)d * MC + 8 - text_w(&AF_S, easel_dst_n[d]) / 2, 24, &AF_S,
-                easel_dst_n[d], d == ui->cursor_dst ? EB_INK : EB_DIM);
+    d = ui->cursor_dst;                             /* label the active destination only */
+    cv_text(MX0 + (int32_t)d * MC + 8 - text_w(&AF_S, easel_dst_n[d]) / 2, 24, &AF_S,
+            easel_dst_n[d], EB_INK);
     for (s = 0; s < EASEL_PATCH_SRC_COUNT; s++) {
         int32_t y = MY0 + (int32_t)s * MC;
         int32_t live = eng->src[s] > 1024 || eng->src[s] < -1024;
