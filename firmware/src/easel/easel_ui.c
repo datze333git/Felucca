@@ -51,7 +51,7 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_LPG2_LVL,   EASEL_FMT_PCT,    AC, "LPG2", 0, 32767, 512, 0),
     CT(P_OSC_FINE,   EASEL_FMT_CENT,   AC, "FINE", -100, 100, 1, 0),
     CT(P_SYMM,       EASEL_FMT_SIGNED, AC, "SYMM", -32768, 32767, 512, 0),
-    CT(P_MOD_FREQ,   EASEL_FMT_HZ,     0,  "MODFREQ", 0, 116, 1, 0),
+    CT(P_MOD_FREQ,   EASEL_FMT_ST,     0,  "MOD OSC", -24, 24, 1, 0),
     CT(P_MOD_DEST,   EASEL_FMT_NAME,   0,  "MODDEST", 0, 3, 1, N_MODDEST),
     CT(P_LPG1_CUT,   EASEL_FMT_PCT,    AC, "CUT1", 0, 32767, 512, 0),
     CT(P_LPG2_CUT,   EASEL_FMT_PCT,    AC, "CUT2", 0, 32767, 512, 0),
@@ -195,9 +195,6 @@ void easel_ui_param_text(char *d, const easel_ui_state_t *ui, const easel_engine
             eu_str(eu_num(d, a), "MS");
         }
         break;
-    case EASEL_FMT_HZ:
-        eu_str(eu_num(d, eng->mod_hz_q16 >> 16), "HZ");
-        break;
     case EASEL_FMT_NAME:
         eu_str(d, c->names[v < 0 ? 0 : v > c->max ? c->max : v]);
         break;
@@ -219,27 +216,6 @@ void easel_ui_param_text(char *d, const easel_ui_state_t *ui, const easel_engine
     }
 }
 
-/* ---- mod osc frequency: 117 semitone steps from 10 Hz (a table, no pow) ---- */
-static const uint32_t MODHZ_R[12] = {
-    65536, 69433, 73561, 77936, 82570, 87480, 92682, 98193, 104032, 110218, 116772, 123715
-};
-static int32_t modhz_of(int32_t i)       /* Hz << 16 */
-{
-    uint32_t v;
-    i = clampi(i, 0, 116);
-    v = (10u * MODHZ_R[i % 12]) << (i / 12);
-    return (int32_t)(v > 0x7FFFFFFFu ? 0x7FFFFFFFu : v);
-}
-static int32_t modhz_idx(int32_t hz_q16)
-{
-    int32_t i = 0;
-    while (i < 116 && modhz_of(i + 1) <= hz_q16)
-        i++;
-    if (i < 116 && hz_q16 - modhz_of(i) > modhz_of(i + 1) - hz_q16)
-        i++;
-    return i;
-}
-
 static int32_t pb_amt(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
 {
     return easel_patchbay_get(&eng->pb, ui->cursor_src, ui->cursor_dst);
@@ -256,7 +232,7 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_LPG2_LVL:   return eng->lpg.ch[1].level;
     case P_OSC_FINE:   return eng->osc_fine_c;
     case P_SYMM:       return eng->symmetry;
-    case P_MOD_FREQ:   return modhz_idx(eng->mod_hz_q16);
+    case P_MOD_FREQ:   return eng->mod_pitch_q8 >> 8;
     case P_MOD_DEST:   return eng->mod_dest;
     case P_LPG1_CUT:   return eng->lpg_cut[0];
     case P_LPG2_CUT:   return eng->lpg_cut[1];
@@ -318,7 +294,7 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_LPG2_LVL:   easel_dual_lpg_set_level(&eng->lpg, 1, v); break;
     case P_OSC_FINE:   easel_engine_fine_set(v); break;
     case P_SYMM:       eng->symmetry = v; break;
-    case P_MOD_FREQ:   eng->mod_hz_q16 = modhz_of(v); easel_modosc_set_freq(&eng->modosc, eng->mod_hz_q16); break;
+    case P_MOD_FREQ:   eng->mod_pitch_q8 = v << 8; break;
     case P_MOD_DEST:   eng->mod_dest = (uint8_t)v; break;
     case P_LPG1_CUT:   easel_engine_lpg_cut_set(0, v); break;
     case P_LPG2_CUT:   easel_engine_lpg_cut_set(1, v); break;

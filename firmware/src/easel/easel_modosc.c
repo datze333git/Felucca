@@ -20,6 +20,11 @@ void easel_modosc_set_freq(easel_modosc_state_t *s, int32_t hz_q16)
     s->inc = (uint32_t)(((uint64_t)hz << 16) / 44100u);
 }
 
+void easel_modosc_set_pitch(easel_modosc_state_t *s, int32_t pitch_q8)
+{
+    s->inc = pitch_inc(pitch_q8);       /* V/Oct: the mod osc tracks the keyboard */
+}
+
 void easel_modosc_set_wave(easel_modosc_state_t *s, uint8_t wave)
 {
     s->wave = wave > 2u ? 2u : wave;

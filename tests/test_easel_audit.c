@@ -73,7 +73,7 @@ static void write_v1_record(uint32_t slot)
     b.fm_index = 12345; b.wf_drive = 9000; b.am_depth = 777;
     b.env_att_q15 = 2000; b.env_dec_q15 = 12000; b.env_sus_q15 = 0;
     b.env_sus_on = 1; b.env_cycle = 0;
-    b.mod_hz_q16 = 220 << 16;
+    b.mod_pitch_q8 = 0;
     b.lpg1_level = 30000; b.lpg2_level = 11000;
     b.lpg1_kdec = easel_ms_to_k24(100); b.lpg2_kdec = easel_ms_to_k24(100);
     b.porta_q15 = 0; b.arp_mode = 2; b.seq_n = 4; b.seq_mode = 1; b.seq_run = 1;

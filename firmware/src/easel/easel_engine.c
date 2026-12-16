@@ -206,8 +206,9 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     easel_patchbay_init(&eng.pb);
     easel_fx_spring_init(&eng.spring);
 
-    /* default patch: the pulser clocks the env and strikes both LPGs; the env
-     * opens LPG1 and LPG2, mod osc -> FM + wavefolder drive, spring wet */
+    /* default patch: the pulser clocks the env and strikes LPG1; the env opens
+     * both LPGs, and the keys strike LPG2 (the mod-osc voice: it opens on
+     * playing, not on the pulser). Mod osc -> FM + wavefolder drive, spring wet */
     easel_dual_lpg_set_decay(&eng.lpg, 0, 20000);
     easel_dual_lpg_set_decay(&eng.lpg, 1, 16000);
     easel_dual_lpg_set_mode(&eng.lpg, 0, EASEL_LPG_COMBO);
@@ -219,7 +220,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     easel_env_set_asd(&eng.env, 2000, 12000, 0);
     easel_env_set_cycle(&eng.env, 0);
 
-    easel_modosc_set_freq(&eng.modosc, 220 << 16);
+    easel_modosc_set_pitch(&eng.modosc, 69 << 8);        /* V/Oct: tracks the keyboard */
     easel_modosc_set_wave(&eng.modosc, 0);      /* tri */
     easel_osc_set_wave(&eng.osc, 0);            /* triangle principal */
 
@@ -242,7 +243,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.env_att_q15 = 2000;             /* raw ASD (matches easel_env_set_asd below) */
     eng.env_dec_q15 = 12000;
     eng.env_sus_q15 = 0;
-    eng.mod_hz_q16 = 220 << 16;
+    eng.mod_pitch_q8 = 0;               /* mod osc: unison with the key (MOD OSC offsets it) */
     eng.pulser_rate_ms = 250;
     eng.pulser_sync = 0;
     eng.porta_q15 = 0;
@@ -263,7 +264,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     /* default patchbay: seq pulse clocks the env (and strikes LPG1) */
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_SEQ_PULSE, EASEL_PATCH_DST_LPG1_STRIKE, 24576);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_ENV, EASEL_PATCH_DST_LPG1_CUT, 24576);
-    easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_SEQ_PULSE, EASEL_PATCH_DST_LPG2_STRIKE, 24576);  /* LPG2: the same two defaults as LPG1 */
+    /* LPG2 (the mod-osc voice) opens on the keys, not on the pulser */
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_ENV, EASEL_PATCH_DST_LPG2_CUT, 24576);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_RAND_SMOOTH, EASEL_PATCH_DST_OSC_FM, 4096);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_KB_PRESSURE, EASEL_PATCH_DST_WF_DRIVE, 16384);
@@ -378,9 +379,10 @@ static void engine_control_block(void)
     trig = eng.clk.edge || kb_pulse;
     if (trig) {
         easel_env_trigger(&eng.env);
-        easel_dual_lpg_strike(&eng.lpg, 0, eng.vel);
-        easel_dual_lpg_strike(&eng.lpg, 1, eng.vel);    /* RC3: LPG2 follows the played velocity (was a fixed 16384) */
+        easel_dual_lpg_strike(&eng.lpg, 0, eng.vel);    /* LPG1: the clock and the keys strike it */
     }
+    if (kb_pulse)
+        easel_dual_lpg_strike(&eng.lpg, 1, eng.vel);    /* LPG2 (mod-osc voice): the keys strike it, the pulser does not */
 
     /* the stage pulse is a one-shot (S2), whoever raised it */
     if (eng.seq.pulse) {
@@ -429,7 +431,7 @@ static void engine_control_block(void)
     eng.spring.mix_mod = eng.dst[EASEL_PATCH_DST_SPRING_MIX];
     eng.master_mod = eng.dst[EASEL_PATCH_DST_MASTER];
     engine_patch_strike(0, eng.dst[EASEL_PATCH_DST_LPG1_STRIKE], trig);
-    engine_patch_strike(1, eng.dst[EASEL_PATCH_DST_LPG2_STRIKE], trig);
+    engine_patch_strike(1, eng.dst[EASEL_PATCH_DST_LPG2_STRIKE], kb_pulse);
 
     engine_sync_note();
 }
@@ -450,6 +452,9 @@ int easel_engine_process(easel_sample_t *out_l, easel_sample_t *out_r, uint32_t 
         pitch = easel_218e_pitch_cv(&eng.kb) + eng.freq_base_q8 +   /* 208 FREQ offset */
                 eng.osc_fine_q8 + eng.pitch_mod_q8;                  /* fine tune + patch PIT */
         easel_osc_set_pitch(&eng.osc, pitch);
+        /* the mod osc (LPG2 source) tracks the same pitch: LPG2 is a full
+         * voice. MOD OSC offsets it in semitones. */
+        easel_modosc_set_pitch(&eng.modosc, clampi(pitch + eng.mod_pitch_q8, 0, 131 << 8));
 
         mod = easel_modosc_process(&eng.modosc);
         eng.src[EASEL_PATCH_SRC_MODOSC] = mod;
@@ -526,8 +531,8 @@ void easel_engine_set_param(uint32_t param_id, int16_t value)
         easel_dual_lpg_set_decay(&eng.lpg, 0, clampi(value, 0, 32767));
         break;
     case EASEL_P_MOD_RATIO:
-        /* value is Q15-ish ratio; set mod osc to ratio * 220 Hz */
-        easel_modosc_set_freq(&eng.modosc, (int32_t)(((int64_t)(220 << 16) * value) >> 15));
+        /* value is the mod osc offset in semitones (key-tracked) */
+        eng.mod_pitch_q8 = clampi((int32_t)value << 8, -(24 << 8), 24 << 8);
         break;
     default:
         break;

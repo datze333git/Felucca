@@ -65,6 +65,7 @@ typedef struct {
 
 void    easel_modosc_init(easel_modosc_state_t *s);
 void    easel_modosc_set_freq(easel_modosc_state_t *s, int32_t hz_q16);
+void    easel_modosc_set_pitch(easel_modosc_state_t *s, int32_t pitch_q8);
 void    easel_modosc_set_wave(easel_modosc_state_t *s, uint8_t wave);
 void    easel_modosc_set_range(easel_modosc_state_t *s, uint8_t range);
 int32_t easel_modosc_process(easel_modosc_state_t *s);

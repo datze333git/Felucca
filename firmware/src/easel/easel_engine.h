@@ -85,7 +85,7 @@ typedef struct {
     /* M3 raw control values (the working patch; UI / MIDI write them, the
      * presets serialize them, easel_engine_*_set applies them) */
     int32_t  env_att_q15, env_dec_q15, env_sus_q15;   /* envelope ASD */
-    int32_t  mod_hz_q16;                              /* mod osc frequency (Hz << 16) */
+    int32_t  mod_pitch_q8;                            /* mod osc pitch offset (Q8 semitones, key-tracked) */
     int32_t  pulser_rate_ms;                          /* internal rate (ms) */
     int32_t  porta_q15;                               /* touch-keyboard portamento */
     uint8_t  pulser_sync;                             /* 1 = MIDI clock sync */

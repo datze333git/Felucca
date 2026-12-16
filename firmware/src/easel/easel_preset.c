@@ -8,7 +8,7 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 3u                      /* v3: clk_div is the slow->fast index (v2 used 0..3 = 1/4..1/32) */
+#define P_VERSION 4u                      /* v4: mod_pitch_q8 (key-tracked mod osc); v3 stored mod_hz_q16 */
 #define P_VERSION_V2 2u
 #define P_VERSION_V1 1u
 
@@ -21,7 +21,7 @@ typedef struct {
     int32_t fm_index, am_depth, wf_drive;
     int32_t env_att_q15, env_dec_q15, env_sus_q15;
     uint8_t env_sus_on, env_cycle;
-    int32_t mod_hz_q16;
+    int32_t mod_pitch_q8;
     uint8_t mod_wave, mod_range;
     /* dual LPG */
     uint8_t lpg1_mode, lpg2_mode;
@@ -47,10 +47,10 @@ typedef struct {
     int32_t pb[EASEL_PATCH_SRC_COUNT][EASEL_PATCH_DST_COUNT];
 } easel_preset_v1_t;
 
-/* v2 = the v1 record unchanged, then the V1-polish controls; v3 keeps that
- * layout but widens the MIDI clock-division range (clk_div is now the
- * slow->fast index). A v1 record (shorter, version 1) still loads: the new
- * controls take their defaults. */
+/* v2 = the v1 record unchanged, then the V1-polish controls; v3 widens the
+ * MIDI clock-division range (clk_div is now the slow->fast index) and v4 makes
+ * the mod osc key-tracked (mod_pitch_q8 replaces mod_hz_q16). A v1 record
+ * (shorter, version 1) still loads: the new controls take their defaults. */
 typedef struct {
     easel_preset_v1_t b;
     int32_t osc_fine_c, symmetry, morph, inv_amt, inv_b, pressure_scale, rand_level;
@@ -118,7 +118,7 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     p->env_sus_q15 = eng->env_sus_q15;
     p->env_sus_on = eng->env.sus_on ? 1 : 0;
     p->env_cycle = eng->env.cycle ? 1 : 0;
-    p->mod_hz_q16 = eng->mod_hz_q16;
+    p->mod_pitch_q8 = eng->mod_pitch_q8;
     p->mod_wave = eng->modosc.wave;
     p->mod_range = eng->modosc.range;
     p->lpg1_mode = (uint8_t)eng->lpg.ch[0].mode;
@@ -159,7 +159,7 @@ static int p_ok(const easel_preset_t *q, uint32_t len)
     const easel_preset_v1_t *p = &q->b;
     if (p->magic != P_MAGIC)
         return 0;
-    if ((p->version == P_VERSION || p->version == P_VERSION_V2) && len >= sizeof *q)
+    if (p->version >= P_VERSION_V2 && p->version <= P_VERSION && len >= sizeof *q)
         return p->crc == p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
     if (p->version == P_VERSION_V1 && len >= sizeof *p)
         return p->crc == p_crc16((const uint8_t *)p + 8u, (uint32_t)(sizeof *p - 8u));
@@ -193,8 +193,7 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     eng->wf_drive = p->wf_drive;
     easel_engine_env_set(p->env_att_q15, p->env_dec_q15, p->env_sus_q15,
                          p->env_sus_on != 0u, p->env_cycle != 0u);
-    eng->mod_hz_q16 = p->mod_hz_q16;
-    easel_modosc_set_freq(&eng->modosc, p->mod_hz_q16);
+    eng->mod_pitch_q8 = q->b.version >= P_VERSION ? p->mod_pitch_q8 : 0;   /* v1..v3 stored a fixed Hz: unison */
     easel_modosc_set_wave(&eng->modosc, p->mod_wave);
     easel_modosc_set_range(&eng->modosc, p->mod_range);
     easel_dual_lpg_set_mode(&eng->lpg, 0, (easel_lpg_mode_t)(p->lpg1_mode & 3u));
