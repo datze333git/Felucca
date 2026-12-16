@@ -89,7 +89,7 @@ enum {
     P_ENV_MODE, P_CLK_SRC, P_RND_MODE, P_INV_B,
     P_SEQ_N, P_STEP1, P_STEP2, P_STEP3, P_STEP4, P_STEP5,
     P_SEQ_MODE, P_PORTA, P_PRESS, P_ARP_MODE, P_ARP_OCT, P_ARP_GATE,
-    P_SC_CH, P_SC_TB,
+    P_SC_CH, P_SC_TB, P_SC_VZ,
     P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG,
     P_SLOT, P_AUTOSAVE, P_MIDI_CH, P_CLK_DIV, P_SPR_MIX, P_SPR_DEC,
     P_COUNT
@@ -128,6 +128,7 @@ typedef struct {
     uint8_t  master_focus;           /* GLO held: SELECT turns the master   */
     uint8_t  scope_ch;               /* 0 = L, 1 = R, 2 = folded            */
     uint8_t  scope_tb;               /* scope timebase 0..3 (1x .. 8x)      */
+    uint8_t  scope_vz;               /* scope vertical zoom 0..3 (1.0x..2.5x) */
     int8_t   oct;                    /* key octave shift (-2..+2)           */
     int8_t   plate_sel;              /* shifted key plate selection, -1 none */
     uint8_t  press[27];              /* most recent pressure per note key   */

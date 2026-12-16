@@ -172,7 +172,7 @@ static void test_pages_render(void)
     for (p = EASEL_UI_PAGE_208C; p <= EASEL_UI_MODAL_CAL; p++)
         for (edit = 0; edit < 2u; edit++) {
             char nm[32];
-            if ((p > EASEL_UI_PAGE_SYS || p == EASEL_UI_PAGE_PATCH || p == EASEL_UI_PAGE_SCOPE ||
+            if ((p > EASEL_UI_PAGE_SYS || p == EASEL_UI_PAGE_PATCH ||
                  p == EASEL_UI_PAGE_SYS) && edit)
                 continue;
             ui.page = (easel_ui_page_t)p;

@@ -35,6 +35,7 @@ static const char *const N_SEQMODE[3] = { "SEQ", "RAND", "ADDR" };
 static const char *const N_ARP[6] = { "OFF", "UP", "DOWN", "RANDOM", "UPDOWN", "ORDER" };
 static const char *const N_SCCH[3] = { "LEFT", "RIGHT", "FOLD" };
 static const char *const N_TB[4] = { "1X", "2X", "4X", "8X" };
+static const char *const N_VZOOM[4] = { "1.0X", "1.5X", "2.0X", "2.5X" };
 static const char *const N_ONOFF[2] = { "OFF", "ON" };
 static const char *const N_CLKDIV[4] = { "1/4", "1/8", "1/16", "1/32" };
 
@@ -78,6 +79,7 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_ARP_GATE,   EASEL_FMT_RAWPC,  0,  "GATE", 10, 100, 5, 0),
     CT(P_SC_CH,      EASEL_FMT_NAME,   0,  "CHANNEL", 0, 2, 1, N_SCCH),
     CT(P_SC_TB,      EASEL_FMT_NAME,   0,  "TIME", 0, 3, 1, N_TB),
+    CT(P_SC_VZ,      EASEL_FMT_NAME,   0,  "VZOOM", 0, 3, 1, N_VZOOM),
     CT(P_PB_SRC,     EASEL_FMT_PBSRC,  0,  "SOURCE", 0, EASEL_PATCH_SRC_COUNT - 1, 1, 0),
     CT(P_PB_DST,     EASEL_FMT_PBDST,  0,  "DEST", 0, EASEL_PATCH_DST_COUNT - 1, 1, 0),
     CT(P_PB_AMT,     EASEL_FMT_SIGNED, AC, "AMOUNT", -32768, 32767, 1024, 0),
@@ -124,8 +126,11 @@ uint8_t easel_ui_page_param(uint8_t page, uint8_t edit, uint8_t slot)
     if (slot > 5u)
         return P_NONE;
     if (page == EASEL_UI_PAGE_SCOPE) {
-        static const uint8_t sc[6] = { P_SC_CH, P_SC_TB, P_TIMBRE, P_FM, P_LPG1_LVL, P_LPG2_LVL };
-        return sc[slot];
+        static const uint8_t sc[2][6] = {
+            { P_SC_CH, P_SC_TB, P_TIMBRE, P_FM, P_LPG1_LVL, P_LPG2_LVL },
+            { P_OSC_FINE, P_SC_VZ, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT },
+        };
+        return sc[edit ? 1 : 0][slot];
     }
     if (page < EASEL_UI_PAGE_208C || page > EASEL_UI_PAGE_PATCH)
         return P_NONE;
@@ -276,6 +281,7 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_ARP_GATE:   return eng->kb.arp_gate;
     case P_SC_CH:      return ui->scope_ch;
     case P_SC_TB:      return ui->scope_tb;
+    case P_SC_VZ:      return ui->scope_vz;
     case P_PB_SRC:     return ui->cursor_src;
     case P_PB_DST:     return ui->cursor_dst;
     case P_PB_AMT:
@@ -342,6 +348,7 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_ARP_GATE:   arp_apply(eng, eng->kb.arp_mode, eng->kb.arp_oct, v); break;
     case P_SC_CH:      ui->scope_ch = (uint8_t)v; break;
     case P_SC_TB:      ui->scope_tb = (uint8_t)v; break;
+    case P_SC_VZ:      ui->scope_vz = (uint8_t)v; break;
     case P_PB_SRC:     ui->cursor_src = (uint8_t)v; break;
     case P_PB_DST:     ui->cursor_dst = (uint8_t)v; break;
     case P_PB_AMT:
@@ -419,6 +426,7 @@ void easel_ui_init(easel_ui_state_t *ui)
     ui->resume_page = EASEL_UI_PAGE_208C;
     ui->plate_sel = -1;
     ui->autosave_on = 1;
+    ui->scope_vz = 3;                        /* scope: 2.5x vertical zoom */
     ui->dirty_strips = ALL_STRIPS;
 }
 

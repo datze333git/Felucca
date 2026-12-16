@@ -265,18 +265,26 @@ static void ed_page_patch(const easel_ui_state_t *ui, const easel_engine_state_t
 
 static void ed_page_scope(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
 {
+    static const uint8_t VZQ[4] = { 2, 3, 4, 5 };   /* x1.0, x1.5, x2.0, x2.5 (quarters of the old x2 scale) */
     uint32_t i;
-    int32_t x0 = 12, y0 = 112, step = 1 + (int32_t)ui->scope_tb;
+    int32_t x0 = 12, y0 = 112, step, vz;
+    if (ui->edit) {                                 /* second layer: the tweaks + the scope zoom */
+        ed_title("SCOPE EDIT", "5/6");
+        ed_knob_page(ui, eng);
+        return;
+    }
+    step = 1 + (int32_t)ui->scope_tb;
+    vz = VZQ[ui->scope_vz & 3u];
     ed_title("SCOPE", "5/6");
     cv_frame(x0, 28, 216, 170, EB_DIM);
     cv_line(x0, y0, x0 + 215, y0, EB_DIM);
     for (i = 1; i < 128u; i++) {
         int32_t a = ui->scope[(ui->scope_n + i - 1) & 127], b = ui->scope[(ui->scope_n + i) & 127];
         int32_t ax = x0 + 1 + (int32_t)(i - 1) * 214 / 128, px = x0 + 1 + (int32_t)i * 214 / 128;
-        int32_t ya = clampi(y0 - (a >> 8) * step / 2, 29, 197), yb = clampi(y0 - (b >> 8) * step / 2, 29, 197);
+        int32_t ya = clampi(y0 - (a >> 8) * step * vz / 4, 29, 197);
+        int32_t yb = clampi(y0 - (b >> 8) * step * vz / 4, 29, 197);
         cv_line(ax, ya, px, yb, EB_INK);
     }
-    (void)eng;
 }
 
 static void ed_page_sys(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
