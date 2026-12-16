@@ -231,7 +231,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.wf_drive = 12288;                       /* Q15 0.375 */
     eng.master = 32767;                         /* Q15 1.0 */
     eng.lpg1_mix = 32767;
-    eng.lpg2_mix = 12288;
+    eng.lpg2_mix = 16384;               /* RC3: LPG2 is the secondary (mod osc) voice: -6 dB behind LPG1, but audible */
     eng.prev_pulse = 0;
     eng.note = 0;
     eng.pitch_q8 = 69 << 8;
@@ -375,7 +375,7 @@ static void engine_control_block(void)
     if (trig) {
         easel_env_trigger(&eng.env);
         easel_dual_lpg_strike(&eng.lpg, 0, eng.vel);
-        easel_dual_lpg_strike(&eng.lpg, 1, 16384);
+        easel_dual_lpg_strike(&eng.lpg, 1, eng.vel);    /* RC3: LPG2 follows the played velocity (was a fixed 16384) */
     }
 
     /* the stage pulse is a one-shot (S2), whoever raised it */
