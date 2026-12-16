@@ -170,7 +170,8 @@ static void p_defaults(easel_preset_t *q)
     q->pressure_scale = 32767;
     q->rand_level = 32767;
     q->rand_rate = 5;
-    q->lpg_cut[0] = q->lpg_cut[1] = 14336;
+    q->lpg_cut[0] = 14336;              /* 45 semitones */
+    q->lpg_cut[1] = 0;                  /* RC3: LPG2 closed, as the engine default */
     q->arp_oct = 1;
     q->arp_gate = 50;
     q->arp_div = 1;

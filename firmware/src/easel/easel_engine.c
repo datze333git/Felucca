@@ -250,7 +250,8 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.clk_div = 0;                    /* MIDI: 24 ticks per step */
     eng.clk.period_blocks = 86;         /* 250 ms until measured */
     eng.arp_div = 1;
-    eng.lpg_cut[0] = eng.lpg_cut[1] = 14336;     /* 45 semitones */
+    easel_engine_lpg_cut_set(0, 14336);          /* 45 semitones */
+    easel_engine_lpg_cut_set(1, 0);              /* RC3: LPG2 starts fully closed (24 st ~ 26 Hz): the raw mod osc is not a drone */
     eng.mod_dest = 2;                   /* mod osc -> FM + AM, as before V1 */
     eng.pressure_scale = 32767;
     eng.inv_amt = 0;
