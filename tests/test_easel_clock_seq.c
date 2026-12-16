@@ -104,7 +104,7 @@ int main(void)
     fresh();
     eng->clock_src = 1;
     easel_engine_pulser_ctl(1, 250, 1);
-    easel_engine_clk_div_set(0);
+    easel_engine_clk_div_set(2);
     {
         uint8_t p0 = eng->seq.pos; int t, st = 0;
         for (t = 0; t < 24; t++) {
@@ -113,6 +113,34 @@ int main(void)
             if (eng->seq.pos != p0) { st++; p0 = eng->seq.pos; }
         }
         CHECKEQ(st, 1, "24 MIDI ticks at 1/4 -> 1 step");
+    }
+
+    /* the wider range: a triplet (1/8T = 4 ticks) and a whole note (1/1 = 96 ticks) */
+    fresh();
+    eng->clock_src = 1;
+    easel_engine_pulser_ctl(1, 250, 1);
+    easel_engine_clk_div_set(5);
+    {
+        uint8_t p0 = eng->seq.pos; int t, st = 0;
+        for (t = 0; t < 24; t++) {
+            easel_engine_clock_update(0xF8);
+            easel_engine_process(L, R, CTL);
+            if (eng->seq.pos != p0) { st++; p0 = eng->seq.pos; }
+        }
+        CHECKEQ(st, 6, "24 MIDI ticks at 1/8T -> 6 steps");
+    }
+    fresh();
+    eng->clock_src = 1;
+    easel_engine_pulser_ctl(1, 250, 1);
+    easel_engine_clk_div_set(0);
+    {
+        uint8_t p0 = eng->seq.pos; int t, st = 0;
+        for (t = 0; t < 96; t++) {
+            easel_engine_clock_update(0xF8);
+            easel_engine_process(L, R, CTL);
+            if (eng->seq.pos != p0) { st++; p0 = eng->seq.pos; }
+        }
+        CHECKEQ(st, 1, "96 MIDI ticks at 1/1 -> 1 step");
     }
 
     /* T-PB-1: SEP -> L1S strikes LPG1 from the patchbay alone */

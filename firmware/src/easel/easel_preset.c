@@ -8,7 +8,8 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 2u
+#define P_VERSION 3u                      /* v3: clk_div is the slow->fast index (v2 used 0..3 = 1/4..1/32) */
+#define P_VERSION_V2 2u
 #define P_VERSION_V1 1u
 
 typedef struct {
@@ -46,8 +47,10 @@ typedef struct {
     int32_t pb[EASEL_PATCH_SRC_COUNT][EASEL_PATCH_DST_COUNT];
 } easel_preset_v1_t;
 
-/* v2 = the v1 record unchanged, then the V1-polish controls. A v1 record
- * (shorter, version 1) still loads: the new controls take their defaults. */
+/* v2 = the v1 record unchanged, then the V1-polish controls; v3 keeps that
+ * layout but widens the MIDI clock-division range (clk_div is now the
+ * slow->fast index). A v1 record (shorter, version 1) still loads: the new
+ * controls take their defaults. */
 typedef struct {
     easel_preset_v1_t b;
     int32_t osc_fine_c, symmetry, morph, inv_amt, inv_b, pressure_scale, rand_level;
@@ -156,7 +159,7 @@ static int p_ok(const easel_preset_t *q, uint32_t len)
     const easel_preset_v1_t *p = &q->b;
     if (p->magic != P_MAGIC)
         return 0;
-    if (p->version == P_VERSION && len >= sizeof *q)
+    if ((p->version == P_VERSION || p->version == P_VERSION_V2) && len >= sizeof *q)
         return p->crc == p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
     if (p->version == P_VERSION_V1 && len >= sizeof *p)
         return p->crc == p_crc16((const uint8_t *)p + 8u, (uint32_t)(sizeof *p - 8u));
@@ -220,7 +223,12 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     easel_fx_spring_set(&eng->spring, p->spring_decay, p->spring_mix);
     eng->midi_ch = p->midi_ch;
     easel_engine_clk_src_set(p->clock_src);
-    easel_engine_clk_div_set(q->clk_div);
+    if (q->b.version <= P_VERSION_V2) {          /* v1/v2 store the old 1/4..1/32 index */
+        static const uint8_t clk_div_map[4] = { 2, 4, 6, 7 };
+        easel_engine_clk_div_set(q->clk_div < 4u ? clk_div_map[q->clk_div] : q->clk_div);
+    } else {
+        easel_engine_clk_div_set(q->clk_div);
+    }
     for (s = 0; s < EASEL_PATCH_SRC_COUNT; s++)
         for (d = 0; d < EASEL_PATCH_DST_COUNT; d++)
             easel_patchbay_set(&eng->pb, (uint8_t)s, (uint8_t)d, p->pb[s][d]);

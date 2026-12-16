@@ -95,12 +95,13 @@ void easel_engine_note_off(void)        /* legacy: releases the newest key-held 
     engine_sync_note();
 }
 
-/* MIDI clock divisions: ticks (24 ppqn) per step for 1/4, 1/8, 1/16, 1/32 */
-static const uint8_t engine_clk_ticks[4] = { 24, 12, 6, 3 };
+/* MIDI clock divisions: ticks (24 ppqn) per pulser pulse.
+ * Order (slow -> fast): 1/1, 1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/32 */
+static const uint8_t engine_clk_ticks[8] = { 96, 48, 24, 8, 12, 4, 6, 3 };
 
 void easel_engine_clk_div_set(uint8_t idx)
 {
-    eng.clk_div = idx > 3u ? 3u : idx;
+    eng.clk_div = idx > 7u ? 7u : idx;
     easel_pulser_set_sync(&eng.pulser, eng.pulser.sync, engine_clk_ticks[eng.clk_div]);
 }
 
@@ -247,7 +248,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.porta_q15 = 0;
     eng.midi_ch = 1;                    /* default: channel 1 */
     eng.clock_src = EASEL_CLK_INT;      /* internal clock */
-    eng.clk_div = 0;                    /* MIDI: 24 ticks per step */
+    eng.clk_div = 2;                    /* MIDI: default 1/4 note (index 2 = 24 ticks, as before the wider range) */
     eng.clk.period_blocks = 86;         /* 250 ms until measured */
     eng.arp_div = 1;
     easel_engine_lpg_cut_set(0, 14336);          /* 45 semitones */

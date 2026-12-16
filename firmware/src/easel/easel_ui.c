@@ -37,7 +37,7 @@ static const char *const N_SCCH[3] = { "LEFT", "RIGHT", "FOLD" };
 static const char *const N_TB[4] = { "1X", "2X", "4X", "8X" };
 static const char *const N_VZOOM[4] = { "1.0X", "1.5X", "2.0X", "2.5X" };
 static const char *const N_ONOFF[2] = { "OFF", "ON" };
-static const char *const N_CLKDIV[4] = { "1/4", "1/8", "1/16", "1/32" };
+static const char *const N_CLKDIV[8] = { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/32" };
 
 #define CT(id, fmt, fl, nm, mn, mx, st, nms) { id, fmt, fl, nm, mn, mx, st, nms }
 #define AC EASEL_CTL_ACCEL
@@ -88,7 +88,7 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_SLOT,       EASEL_FMT_SLOT,   0,  "SLOT", 0, 31, 1, 0),
     CT(P_AUTOSAVE,   EASEL_FMT_NAME,   0,  "AUTOSAV", 0, 1, 1, N_ONOFF),
     CT(P_MIDI_CH,    EASEL_FMT_MIDICH, 0,  "MIDI CH", 0, 16, 1, 0),
-    CT(P_CLK_DIV,    EASEL_FMT_NAME,   0,  "CLK DIV", 0, 3, 1, N_CLKDIV),
+    CT(P_CLK_DIV,    EASEL_FMT_NAME,   0,  "CLK DIV", 0, 7, 1, N_CLKDIV),
     CT(P_SPR_MIX,    EASEL_FMT_PCT,    AC, "SPRING", 0, 32767, 512, 0),
     CT(P_SPR_DEC,    EASEL_FMT_PCT,    AC, "SPR DMP", 0, 32767, 512, 0),
 };
