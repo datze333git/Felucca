@@ -205,8 +205,8 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     easel_patchbay_init(&eng.pb);
     easel_fx_spring_init(&eng.spring);
 
-    /* default patch: pulser clocks env + LPG1, env opens LPG1, mod osc
-     * FM + wavefolder drive, seq -> LPG2 cutoff, spring wet */
+    /* default patch: the pulser clocks the env and strikes both LPGs; the env
+     * opens LPG1 and LPG2, mod osc -> FM + wavefolder drive, spring wet */
     easel_dual_lpg_set_decay(&eng.lpg, 0, 20000);
     easel_dual_lpg_set_decay(&eng.lpg, 1, 16000);
     easel_dual_lpg_set_mode(&eng.lpg, 0, EASEL_LPG_COMBO);
@@ -231,7 +231,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.wf_drive = 12288;                       /* Q15 0.375 */
     eng.master = 32767;                         /* Q15 1.0 */
     eng.lpg1_mix = 32767;
-    eng.lpg2_mix = 16384;               /* RC3: LPG2 is the secondary (mod osc) voice: -6 dB behind LPG1, but audible */
+    eng.lpg2_mix = 32767;               /* LPG2 (the mod-osc voice) is a full parallel voice, matched to LPG1 */
     eng.prev_pulse = 0;
     eng.note = 0;
     eng.pitch_q8 = 69 << 8;
@@ -251,7 +251,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.clk.period_blocks = 86;         /* 250 ms until measured */
     eng.arp_div = 1;
     easel_engine_lpg_cut_set(0, 14336);          /* 45 semitones */
-    easel_engine_lpg_cut_set(1, 0);              /* RC3: LPG2 starts fully closed (24 st ~ 26 Hz): the raw mod osc is not a drone */
+    easel_engine_lpg_cut_set(1, 14336);          /* 45 semitones, as LPG1: the mod-osc voice is open, not muffled */
     eng.mod_dest = 2;                   /* mod osc -> FM + AM, as before V1 */
     eng.pressure_scale = 32767;
     eng.inv_amt = 0;
@@ -262,6 +262,8 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     /* default patchbay: seq pulse clocks the env (and strikes LPG1) */
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_SEQ_PULSE, EASEL_PATCH_DST_LPG1_STRIKE, 24576);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_ENV, EASEL_PATCH_DST_LPG1_CUT, 24576);
+    easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_SEQ_PULSE, EASEL_PATCH_DST_LPG2_STRIKE, 24576);  /* LPG2: the same two defaults as LPG1 */
+    easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_ENV, EASEL_PATCH_DST_LPG2_CUT, 24576);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_RAND_SMOOTH, EASEL_PATCH_DST_OSC_FM, 4096);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_KB_PRESSURE, EASEL_PATCH_DST_WF_DRIVE, 16384);
     easel_patchbay_set(&eng.pb, EASEL_PATCH_SRC_MODOSC, EASEL_PATCH_DST_WF_MORPH, 0);
