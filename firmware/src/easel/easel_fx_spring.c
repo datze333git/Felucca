@@ -3,10 +3,11 @@
  *
  * Fluffy plate / hall reverb: a Freeverb-style tank. Eight parallel damped
  * comb filters build the tail, four series allpass diffusers smear it into
- * a dense fluff, an input high-pass keeps the deep bass out and a short
- * pre-delay separates the wet from the dry. The wet is ADDED on top of the
- * full dry path (a send), so raising SPRING never ducks the level.
- * Fits the pi32v2: int16 delay lines, no division, no >64-bit multiply.
+ * a dense fluff, an input high-pass keeps the deep bass out and a settable
+ * pre-delay (0..2048 samples) separates the wet from the dry. The wet is
+ * ADDED on top of the full dry path (a send), so raising SPRING never ducks
+ * the level. Fits the pi32v2: int16 delay lines, no division, no >64-bit
+ * multiply.
  */
 #include "easel_modules.h"
 
@@ -42,10 +43,13 @@ void easel_fx_spring_init(easel_fx_spring_state_t *s)
     for (i = 0; i < EASEL_SPRING_APS; i++) {
         s->apdly[i] = ad[i];
         s->appos[i] = 0;
+        s->abx[i] = 0;
+        s->aby[i] = 0;
         spring_clear(s->ap[i], (int)sizeof(s->ap[i]));
     }
     spring_clear(s->prd, (int)sizeof(s->prd));
     s->prpos = 0;
+    s->prdly = EASEL_SPRING_PREDLY_DEF;
     s->decay = 28672;
     s->damp = 12288;
     s->mix = 16384;
@@ -67,6 +71,11 @@ void easel_fx_spring_set_damp(easel_fx_spring_state_t *s, int32_t damp_q15)
     s->damp = clampi(damp_q15, 0, 29491);
 }
 
+void easel_fx_spring_set_predly(easel_fx_spring_state_t *s, int32_t samples)
+{
+    s->prdly = (uint32_t)clampi(samples, 0, (int32_t)EASEL_SPRING_PREDLY_MAX);
+}
+
 int32_t easel_fx_spring_process(easel_fx_spring_state_t *s, int32_t in)
 {
     int32_t wet = 0, pd, x;
@@ -76,10 +85,17 @@ int32_t easel_fx_spring_process(easel_fx_spring_state_t *s, int32_t in)
     s->hp = in - s->last_in + spr_mul15(s->hp, 31744);
     s->last_in = in;
 
-    /* pre-delay: a short tap so the wet starts a few ms after the dry */
-    pd = s->prd[s->prpos];
+    /* pre-delay: a tap so the wet starts a chosen number of samples after the
+     * dry (0 = none, up to PREDLY_MAX). The ring buffer keeps the last
+     * PREDLY_MAX samples; the read is (write - delay), so a delay of
+     * PREDLY_MAX reads the oldest slot (a full buffer ago). */
+    if (s->prdly == 0u) {
+        pd = s->hp;
+    } else {
+        pd = s->prd[(s->prpos + EASEL_SPRING_PREDLY_MAX - s->prdly) % EASEL_SPRING_PREDLY_MAX];
+    }
     s->prd[s->prpos] = (int16_t)clampi(s->hp, -32767, 32767);
-    s->prpos = (s->prpos + 1u) % EASEL_SPRING_PREDLY;
+    s->prpos = (s->prpos + 1u) % EASEL_SPRING_PREDLY_MAX;
 
     /* parallel damped comb filters (one-pole LPF in the feedback loop) */
     for (i = 0; i < EASEL_SPRING_COMBS; i++) {
@@ -100,12 +116,18 @@ int32_t easel_fx_spring_process(easel_fx_spring_state_t *s, int32_t in)
     }
     wet >>= 3;
 
-    /* series allpass diffusers (the fluff): +0.5 / -0.5 feedback */
+    /* series allpass diffusers (the fluff): +0.5 feedback. The DC blocker in
+     * the feedback path keeps the tank's residual offset out of the output:
+     * the allpass's DC gain of 1 would otherwise pass it straight through,
+     * leaving the output blocker to stall on a small, constant bias. */
     for (i = 0; i < EASEL_SPRING_APS; i++) {
         uint32_t p = s->appos[i];
         int32_t bufout = s->ap[i][p];
         int32_t y = bufout - wet;
-        s->ap[i][p] = (int16_t)clampi(wet + ((bufout + (bufout < 0 ? 1 : 0)) >> 1), -32767, 32767);
+        int32_t fb = bufout - s->abx[i] + spr_mul15(s->aby[i], 32440);
+        s->abx[i] = bufout;
+        s->aby[i] = fb;
+        s->ap[i][p] = (int16_t)clampi(wet + ((fb + (fb < 0 ? 1 : 0)) >> 1), -32767, 32767);
         s->appos[i] = (p + 1u) % s->apdly[i];
         wet = y;
     }

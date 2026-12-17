@@ -337,7 +337,8 @@ void    easel_patchbay_process(const easel_patchbay_state_t *s, const int32_t *s
 #define EASEL_SPRING_MAX_DLY 1664u      /* Freeverb comb tunings at 44.1k (max 1617) */
 #define EASEL_SPRING_APS     4u
 #define EASEL_SPRING_AP_DLY  600u       /* Freeverb allpass tunings (max 556) */
-#define EASEL_SPRING_PREDLY  512u       /* ~11.6 ms pre-delay */
+#define EASEL_SPRING_PREDLY_MAX 2048u   /* pre-delay buffer (up to ~46 ms) */
+#define EASEL_SPRING_PREDLY_DEF 512u    /* default tap (~11.6 ms) */
 
 typedef struct {
     int32_t  decay;        /* Q15 comb feedback (room size) */
@@ -351,17 +352,20 @@ typedef struct {
     int16_t  ap[EASEL_SPRING_APS][EASEL_SPRING_AP_DLY];
     uint32_t appos[EASEL_SPRING_APS];
     uint16_t apdly[EASEL_SPRING_APS];
-    int16_t  prd[EASEL_SPRING_PREDLY];
+    int16_t  prd[EASEL_SPRING_PREDLY_MAX];
     uint32_t prpos;
+    uint32_t prdly;        /* pre-delay in samples (0 = none, up to PREDLY_MAX) */
     int32_t  hp;
     int32_t  last_in;
     int32_t  dcx, dcy;
     int32_t  cbx[EASEL_SPRING_COMBS], cby[EASEL_SPRING_COMBS];
+    int32_t  abx[EASEL_SPRING_APS], aby[EASEL_SPRING_APS];   /* allpass DC blockers */
 } easel_fx_spring_state_t;
 
 void    easel_fx_spring_init(easel_fx_spring_state_t *s);
 void    easel_fx_spring_set(easel_fx_spring_state_t *s, int32_t decay_q15, int32_t mix_q15);
 void    easel_fx_spring_set_damp(easel_fx_spring_state_t *s, int32_t damp_q15);
+void    easel_fx_spring_set_predly(easel_fx_spring_state_t *s, int32_t samples);
 int32_t easel_fx_spring_process(easel_fx_spring_state_t *s, int32_t in);
 void    easel_fx_spring_process_block(easel_fx_spring_state_t *s, const int32_t *in, int32_t *out, uint32_t n);
 
