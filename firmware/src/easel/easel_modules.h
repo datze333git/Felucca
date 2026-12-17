@@ -332,25 +332,36 @@ int32_t easel_patchbay_get(const easel_patchbay_state_t *s, uint8_t src, uint8_t
 void    easel_patchbay_process(const easel_patchbay_state_t *s, const int32_t *src, int32_t *dst);
 
 /* ------------------------------------------------------------------ */
-/* 12. Lightweight spring reverb (comb + allpass tank).                */
-#define EASEL_SPRING_COMBS 4u
-#define EASEL_SPRING_MAX_DLY 1024u
+/* 12. Fluffy plate / hall reverb (damped combs + allpass diffusers)                */
+#define EASEL_SPRING_COMBS   8u
+#define EASEL_SPRING_MAX_DLY 1664u      /* Freeverb comb tunings at 44.1k (max 1617) */
+#define EASEL_SPRING_APS     4u
+#define EASEL_SPRING_AP_DLY  600u       /* Freeverb allpass tunings (max 556) */
+#define EASEL_SPRING_PREDLY  512u       /* ~11.6 ms pre-delay */
 
 typedef struct {
-    int32_t  decay;        /* Q15 comb feedback                          */
-    int32_t  damp;         /* Q15 damping 0..32767                       */
-    int32_t  mix;          /* Q15 wet mix                               */
-    int32_t  mix_mod;      /* Q15 patchbay offset added to the mix (0 = none) */
+    int32_t  decay;        /* Q15 comb feedback (room size) */
+    int32_t  damp;         /* Q15 damping 0..32767 (tail tone) */
+    int32_t  mix;          /* Q15 wet amount (added on top of the dry) */
+    int32_t  mix_mod;      /* Q15 patchbay offset added to the mix */
     int16_t  buf[EASEL_SPRING_COMBS][EASEL_SPRING_MAX_DLY];
     uint32_t pos[EASEL_SPRING_COMBS];
     uint16_t dly[EASEL_SPRING_COMBS];
-    int32_t  lp;           /* damping one-pole state                    */
-    int32_t  hp;           /* input high-pass state                     */
+    int32_t  filt[EASEL_SPRING_COMBS];
+    int16_t  ap[EASEL_SPRING_APS][EASEL_SPRING_AP_DLY];
+    uint32_t appos[EASEL_SPRING_APS];
+    uint16_t apdly[EASEL_SPRING_APS];
+    int16_t  prd[EASEL_SPRING_PREDLY];
+    uint32_t prpos;
+    int32_t  hp;
     int32_t  last_in;
+    int32_t  dcx, dcy;
+    int32_t  cbx[EASEL_SPRING_COMBS], cby[EASEL_SPRING_COMBS];
 } easel_fx_spring_state_t;
 
 void    easel_fx_spring_init(easel_fx_spring_state_t *s);
 void    easel_fx_spring_set(easel_fx_spring_state_t *s, int32_t decay_q15, int32_t mix_q15);
+void    easel_fx_spring_set_damp(easel_fx_spring_state_t *s, int32_t damp_q15);
 int32_t easel_fx_spring_process(easel_fx_spring_state_t *s, int32_t in);
 void    easel_fx_spring_process_block(easel_fx_spring_state_t *s, const int32_t *in, int32_t *out, uint32_t n);
 

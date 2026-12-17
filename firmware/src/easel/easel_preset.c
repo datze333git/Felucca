@@ -8,7 +8,7 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 4u                      /* v4: mod_pitch_q8 (key-tracked mod osc); v3 stored mod_hz_q16 */
+#define P_VERSION 5u                      /* v5: spring_damp; v4: mod_pitch_q8; v3: mod_hz_q16 */
 #define P_VERSION_V2 2u
 #define P_VERSION_V1 1u
 
@@ -55,6 +55,7 @@ typedef struct {
     easel_preset_v1_t b;
     int32_t osc_fine_c, symmetry, morph, inv_amt, inv_b, pressure_scale, rand_level;
     int32_t lpg_cut[2];
+    int32_t spring_damp;
     uint8_t mod_dest, env_mode, rand_mode, rand_rate, clk_div, arp_oct, arp_latch, arp_gate;
     uint8_t arp_div, page, rsv[2];
 } easel_preset_t;
@@ -97,6 +98,7 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     q->rand_level = eng->rand_level;
     q->lpg_cut[0] = eng->lpg_cut[0];
     q->lpg_cut[1] = eng->lpg_cut[1];
+    q->spring_damp = eng->spring.damp;
     q->mod_dest = eng->mod_dest;
     q->env_mode = eng->env_mode;
     q->rand_mode = eng->rand_mode;
@@ -175,6 +177,7 @@ static void p_defaults(easel_preset_t *q)
     q->rand_rate = 5;
     q->lpg_cut[0] = 14336;              /* 45 semitones */
     q->lpg_cut[1] = 14336;              /* 45 semitones, as the engine default */
+    q->spring_damp = 12288;
     q->arp_oct = 1;
     q->arp_gate = 50;
     q->arp_div = 1;
@@ -220,6 +223,7 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     eng->lpg2_mix = p->lpg2_mix;
     eng->master = p->master;
     easel_fx_spring_set(&eng->spring, p->spring_decay, p->spring_mix);
+    easel_fx_spring_set_damp(&eng->spring, q->b.version >= P_VERSION ? q->spring_damp : 12288);
     eng->midi_ch = p->midi_ch;
     easel_engine_clk_src_set(p->clock_src);
     if (q->b.version <= P_VERSION_V2) {          /* v1/v2 store the old 1/4..1/32 index */

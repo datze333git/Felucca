@@ -296,7 +296,7 @@ static void ed_page_sys(const easel_ui_state_t *ui, const easel_engine_state_t *
     char b[24];
     ed_title("SYS", "6/6");
     for (r = 0; r < EASEL_SYS_ROWS; r++) {
-        int32_t y = 26 + (int32_t)r * 19, sel = r == ui->sys_row;
+        int32_t y = 26 + (int32_t)r * 17, sel = r == ui->sys_row;
         uint8_t id = easel_ui_sys_row_id((uint8_t)r);
         if (sel)
             cv_frame(2, y - 3, 236, 19, EB_INK);

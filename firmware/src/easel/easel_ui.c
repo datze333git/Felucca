@@ -90,7 +90,8 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_MIDI_CH,    EASEL_FMT_MIDICH, 0,  "MIDI CH", 0, 16, 1, 0),
     CT(P_CLK_DIV,    EASEL_FMT_NAME,   0,  "CLK DIV", 0, 7, 1, N_CLKDIV),
     CT(P_SPR_MIX,    EASEL_FMT_PCT,    AC, "SPRING", 0, 32767, 512, 0),
-    CT(P_SPR_DEC,    EASEL_FMT_PCT,    AC, "SPR DMP", 0, 32767, 512, 0),
+    CT(P_SPR_DEC,    EASEL_FMT_PCT,    AC, "SPR DEC", 0, 32767, 512, 0),
+    CT(P_SPR_DAMP,   EASEL_FMT_PCT,    AC, "SPR DMP", 0, 32767, 512, 0),
 };
 
 const easel_ctl_t *easel_ui_ctl(uint8_t id)
@@ -113,7 +114,7 @@ static const uint8_t page_map[4][2][6] = {
 
 static const uint8_t sys_rows[EASEL_SYS_ROWS] = {
     P_SLOT, EASEL_ACT_LOAD, EASEL_ACT_SAVE, P_AUTOSAVE, P_MIDI_CH, P_CLK_SRC,
-    P_CLK_DIV, P_SPR_MIX, P_SPR_DEC, EASEL_ACT_CAL
+    P_CLK_DIV, P_SPR_MIX, P_SPR_DEC, P_SPR_DAMP, EASEL_ACT_CAL
 };
 
 uint8_t easel_ui_sys_row_id(uint8_t row)
@@ -269,6 +270,7 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_CLK_DIV:    return eng->clk_div;
     case P_SPR_MIX:    return eng->spring.mix;
     case P_SPR_DEC:    return eng->spring.decay;
+    case P_SPR_DAMP:   return eng->spring.damp;
     default:           return 0;
     }
 }
@@ -344,6 +346,7 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_CLK_DIV:    easel_engine_clk_div_set((uint8_t)v); break;
     case P_SPR_MIX:    easel_fx_spring_set(&eng->spring, eng->spring.decay, v); break;
     case P_SPR_DEC:    easel_fx_spring_set(&eng->spring, v, eng->spring.mix); break;
+    case P_SPR_DAMP:   easel_fx_spring_set_damp(&eng->spring, v); break;
     default:           break;
     }
 }

@@ -91,7 +91,7 @@ enum {
     P_SEQ_MODE, P_PORTA, P_PRESS, P_ARP_MODE, P_ARP_OCT, P_ARP_GATE,
     P_SC_CH, P_SC_TB, P_SC_VZ,
     P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG,
-    P_SLOT, P_AUTOSAVE, P_MIDI_CH, P_CLK_DIV, P_SPR_MIX, P_SPR_DEC,
+    P_SLOT, P_AUTOSAVE, P_MIDI_CH, P_CLK_DIV, P_SPR_MIX, P_SPR_DEC, P_SPR_DAMP,
     P_COUNT
 };
 enum { EASEL_FMT_PCT, EASEL_FMT_INT, EASEL_FMT_NAME, EASEL_FMT_MS, EASEL_FMT_ST,
@@ -110,7 +110,7 @@ typedef struct {
 
 /* SYS page rows: a table parameter, or an action */
 enum { EASEL_ACT_LOAD = 100, EASEL_ACT_SAVE = 101, EASEL_ACT_CAL = 102 };
-#define EASEL_SYS_ROWS 10u
+#define EASEL_SYS_ROWS 11u
 
 typedef struct {
     easel_ui_page_t page;
