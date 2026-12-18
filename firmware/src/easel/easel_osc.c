@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  *
- * Complex (principal) oscillator: triangle/sine, V/Oct + linear FM,
+ * Complex (principal) oscillator: triangle/sine/square, V/Oct + linear FM,
  * FM-index attenuverter, hard/soft sync, Q32 phase accumulator.
  *
  * All Q15 audio, Q32 phase. pitch_inc() (obv_dsp.h) maps a Q8 MIDI note to
@@ -47,7 +47,7 @@ void easel_osc_set_am(easel_osc_state_t *s, int32_t depth_q15)
 
 void easel_osc_set_wave(easel_osc_state_t *s, uint8_t wave)
 {
-    s->wave = wave ? 1u : 0u;
+    s->wave = wave > 2u ? 2u : wave;    /* 0 tri, 1 sine, 2 square */
 }
 
 void easel_osc_set_sync(easel_osc_state_t *s, uint8_t mode)
@@ -97,7 +97,11 @@ int32_t easel_osc_process(easel_osc_state_t *s, int32_t fm_cv, int32_t am_cv, in
     s->prev_sync = sync_trig ? 1u : 0u;
     s->phase += inc;
     tri = osc_tri(s->phase);
-    out = s->wave ? osc_sine(tri) : tri;
+    switch (s->wave) {
+    case 1u: out = osc_sine(tri); break;
+    case 2u: out = (s->phase & 0x80000000u) ? -32768 : 32767; break;   /* square */
+    default: out = tri; break;
+    }
     /* AM: gain = 1 + am_cv*depth (0..2 at full) */
     if (s->am_depth) {
         amp = 32768 + (int32_t)(((int64_t)am_cv * s->am_depth) >> 15);

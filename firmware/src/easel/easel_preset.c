@@ -8,11 +8,13 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 7u                      /* v7: wf_offset; v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8 */
+#define P_VERSION 8u                      /* v8: osc_wave; v7: wf_offset; v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8 */
 #define P_VERSION_V2 2u
 #define P_VERSION_V4 4u                   /* mod_pitch_q8 (key-tracked mod osc) */
 #define P_VERSION_V5 5u                   /* spring_damp */
 #define P_VERSION_V6 6u                   /* spring_predly */
+#define P_VERSION_V7 7u                   /* wf_offset */
+#define P_VERSION_V8 8u                   /* osc_wave */
 #define P_VERSION_V1 1u
 
 typedef struct {
@@ -58,8 +60,11 @@ typedef struct {
  * that were reserved since v2, so its size and every earlier field's offset
  * are unchanged: a v5 record (its reserved bytes are 0) still validates and
  * loads, and only its pre-delay falls back to the default. v7 appends
- * wf_offset: a v5/v6 record (P_LEN_V6 bytes) still validates and loads, with
- * only the fold bias at its default. */
+ * wf_offset and v8 appends osc_wave: a v5/v6 record (P_LEN_V6 bytes) or a
+ * v7 record (P_LEN_V7 bytes) still validates and loads, with only the fields
+ * appended after it at their defaults. Every field below is applied against
+ * the version that introduced it (P_VERSION_V4..V8), never against
+ * P_VERSION, so a later version bump cannot change an older record's load. */
 typedef struct {
     easel_preset_v1_t b;
     int32_t osc_fine_c, symmetry, morph, inv_amt, inv_b, pressure_scale, rand_level;
@@ -69,11 +74,14 @@ typedef struct {
     uint8_t arp_div, page;
     uint16_t spring_predly;               /* v6: spring pre-delay in samples (v2..v5: the reserved 2 bytes) */
     int32_t wf_offset;                    /* v7: wavefolder fold bias (v2..v6: absent) */
+    int32_t osc_wave;                     /* v8: principal osc wave 0 tri / 1 sine / 2 square (v2..v7: absent) */
 } easel_preset_t;
 
-/* the length a v5/v6 record was written with: everything before the v7 tail
- * (wf_offset is the last field, so its offset is exactly that length) */
-#define P_LEN_V6 ((uint32_t)(sizeof(easel_preset_t) - sizeof(((easel_preset_t *)0)->wf_offset)))
+/* the length older records were written with: everything before the tails v7
+ * and v8 appended (each field is last of its version, so its offset is
+ * exactly the length records of the previous version were written with) */
+#define P_LEN_V7 ((uint32_t)(sizeof(easel_preset_t) - sizeof(((easel_preset_t *)0)->osc_wave)))
+#define P_LEN_V6 ((uint32_t)(P_LEN_V7 - sizeof(((easel_preset_t *)0)->wf_offset)))
 
 #if __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(easel_preset_t) < 3840u, "preset must fit one storage payload");
@@ -107,6 +115,7 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     q->osc_fine_c = eng->osc_fine_c;
     q->symmetry = eng->symmetry;
     q->wf_offset = eng->wf.offset;
+    q->osc_wave = eng->osc.wave;
     q->morph = eng->morph;
     q->inv_amt = eng->inv_amt;
     q->inv_b = eng->inv.g2;
@@ -171,15 +180,15 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     p->crc = p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
 }
 
-/* a v2..v7 record: the whole struct, or a v5/v6 record without the v7 tail
- * (the CRC covers the length the record was written with) */
+/* a v2..v8 record: the whole struct, or an older record without the tail a
+ * later version appended (the CRC covers the length it was written with) */
 static int p_ok(const easel_preset_t *q, uint32_t len)
 {
     const easel_preset_v1_t *p = &q->b;
     if (p->magic != P_MAGIC)
         return 0;
     if (p->version >= P_VERSION_V2 && p->version <= P_VERSION &&
-        (len == sizeof *q || len == P_LEN_V6))
+        (len == sizeof *q || len == P_LEN_V7 || len == P_LEN_V6))
         return p->crc == p_crc16((const uint8_t *)q + 8u, len - 8u);
     if (p->version == P_VERSION_V1 && len >= sizeof *p)
         return p->crc == p_crc16((const uint8_t *)p + 8u, (uint32_t)(sizeof *p - 8u));
@@ -198,6 +207,7 @@ static void p_defaults(easel_preset_t *q)
     q->spring_damp = 12288;
     q->spring_predly = EASEL_SPRING_PREDLY_DEF;
     q->wf_offset = 0;                   /* v7: no fold bias */
+    q->osc_wave = 0;                    /* v8: triangle */
     q->arp_oct = 1;
     q->arp_gate = 50;
     q->arp_div = 1;
@@ -244,7 +254,7 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     eng->master = p->master;
     easel_fx_spring_set(&eng->spring, p->spring_decay, p->spring_mix);
     easel_fx_spring_set_damp(&eng->spring, q->b.version >= P_VERSION_V5 ? q->spring_damp : 12288);
-    easel_fx_spring_set_predly(&eng->spring, q->b.version >= P_VERSION ? (int32_t)q->spring_predly : (int32_t)EASEL_SPRING_PREDLY_DEF);
+    easel_fx_spring_set_predly(&eng->spring, q->b.version >= P_VERSION_V6 ? (int32_t)q->spring_predly : (int32_t)EASEL_SPRING_PREDLY_DEF);
     eng->midi_ch = p->midi_ch;
     easel_engine_clk_src_set(p->clock_src);
     if (q->b.version <= P_VERSION_V2) {          /* v1/v2 store the old 1/4..1/32 index */
@@ -259,7 +269,8 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     /* the V1 controls */
     easel_engine_fine_set(q->osc_fine_c);
     eng->symmetry = q->symmetry;
-    easel_wavefolder_set_offset(&eng->wf, q->b.version >= P_VERSION ? q->wf_offset : 0);
+    easel_wavefolder_set_offset(&eng->wf, q->b.version >= P_VERSION_V7 ? q->wf_offset : 0);
+    easel_osc_set_wave(&eng->osc, q->b.version >= P_VERSION_V8 ? (uint8_t)q->osc_wave : 0u);
     eng->morph = q->morph;
     easel_engine_inv_set(q->inv_amt);
     easel_inverter_set(&eng->inv, eng->inv.g1, q->inv_b);

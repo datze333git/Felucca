@@ -29,15 +29,15 @@ static inline int32_t easel_ms_to_k24(int32_t ms)
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Complex (principal) oscillator: triangle/sine, V/Oct + linear FM,
- *    FM-index attenuverter, hard/soft sync, Q32 phase accumulator.    */
+/* 1. Complex (principal) oscillator: triangle/sine/square, V/Oct + linear
+ *    FM, FM-index attenuverter, hard/soft sync, Q32 phase accumulator. */
 typedef struct {
     uint32_t phase;        /* Q32 phase accumulator                     */
     uint32_t inc;          /* Q32 phase increment per sample            */
     int32_t  fm_index;     /* Q15 FM index 0..32767                     */
     int32_t  fm_att;       /* Q15 FM attenuverter -32768..32767         */
     int32_t  am_depth;     /* Q15 AM depth 0..32767                     */
-    uint8_t  wave;         /* 0 = triangle, 1 = sine                    */
+    uint8_t  wave;         /* 0 = triangle, 1 = sine, 2 = square        */
     uint8_t  sync_mode;    /* 0 = none, 1 = hard, 2 = soft              */
     int32_t  sync_amt;     /* Q15 soft-sync pull (0..32767)             */
     uint8_t  prev_sync;    /* previous sync input (edge detect)         */

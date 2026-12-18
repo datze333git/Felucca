@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  *
- * Host test for easel_osc.c: renders the complex oscillator's triangle and
- * sine waves, linear FM, AM and hard sync into a golden WAV.
+ * Host test for easel_osc.c: renders the complex oscillator's triangle wave
+ * with linear FM, AM and hard sync into a golden WAV, and sanity-checks the
+ * triangle, sine and square waves.
  *   build/host/test_easel_osc  ->  build/host/test_easel_osc.wav
  */
 #include "easel_common.h"
@@ -62,6 +63,31 @@ int main(void)
         }
         CHECK(mx > 30000 && mn < -30000, "triangle reaches near full scale");
         CHECK(sum < 1 << 20, "triangle mean near zero");
+    }
+
+    /* square: exactly two levels, both rails, a ~50% duty; set_wave clamps */
+    {
+        easel_osc_state_t s3;
+        int32_t mn = 32767, mx = -32768;
+        uint32_t hi = 0, lo = 0;
+        easel_osc_init(&s3);
+        easel_osc_set_pitch(&s3, 69 << 8);
+        easel_osc_set_wave(&s3, 2);
+        for (i = 0; i < 1024; i++) {
+            int32_t v = easel_osc_process(&s3, 0, 0, 0);
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+            if (v == 32767) hi++;
+            else if (v == -32768) lo++;
+        }
+        CHECKEQ(hi + lo, 1024, "square is two-valued (no intermediate samples)");
+        CHECKEQ(mx, 32767, "square reaches the high rail");
+        CHECKEQ(mn, -32768, "square reaches the low rail");
+        CHECK(hi > 400 && hi < 624, "square duty is near 50%");
+        easel_osc_set_wave(&s3, 9);
+        CHECKEQ(s3.wave, 2, "set_wave clamps above square");
+        easel_osc_set_wave(&s3, 0);
+        CHECKEQ(s3.wave, 0, "and back to triangle");
     }
     easel_render_done("build/host/test_easel_osc.wav", total, sig);
     return easel_test_failures ? 1 : 0;

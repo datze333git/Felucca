@@ -38,6 +38,7 @@ static const char *const N_TB[4] = { "1X", "2X", "4X", "8X" };
 static const char *const N_VZOOM[4] = { "1.0X", "1.5X", "2.0X", "2.5X" };
 static const char *const N_ONOFF[2] = { "OFF", "ON" };
 static const char *const N_CLKDIV[8] = { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/32" };
+static const char *const N_OSCWAVE[3] = { "TRI", "SINE", "SQUARE" };
 
 #define CT(id, fmt, fl, nm, mn, mx, st, nms) { id, fmt, fl, nm, mn, mx, st, nms }
 #define AC EASEL_CTL_ACCEL
@@ -50,6 +51,7 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_LPG1_LVL,   EASEL_FMT_PCT,    AC, "LPG1", 0, 32767, 512, 0),
     CT(P_LPG2_LVL,   EASEL_FMT_PCT,    AC, "LPG2", 0, 32767, 512, 0),
     CT(P_OSC_FINE,   EASEL_FMT_CENT,   AC, "FINE", -100, 100, 1, 0),
+    CT(P_OSC_WAVE,   EASEL_FMT_NAME,   0,  "OSCWAVE", 0, 2, 1, N_OSCWAVE),
     CT(P_SYMM,       EASEL_FMT_SIGNED, AC, "SYMM", -32768, 32767, 512, 0),
     CT(P_WF_OFFSET,  EASEL_FMT_SIGNED, AC, "WF OFST", -32768, 32767, 512, 0),
     CT(P_MOD_FREQ,   EASEL_FMT_ST,     0,  "MOD OSC", -24, 24, 1, 0),
@@ -102,12 +104,14 @@ const easel_ctl_t *easel_ui_ctl(uint8_t id)
 }
 
 /* page x layer x knob slot -> parameter. Slots: 0 SELECT, 1 ALGO, 2..5 KNOB1..4.
- * (PRESETS changes the page; GLO + SELECT trims the master.) */
+ * (PRESETS changes the page; GLO + SELECT trims the master.) The ENV edit
+ * layer's ALGO slot is P_OSC_WAVE; P_CLK_SRC it replaced stays on the SYS
+ * page, so every parameter remains reachable. */
 static const uint8_t page_map[4][2][6] = {
     /* 208C  */ { { P_OSC_COARSE, P_TIMBRE, P_FM, P_MORPH, P_LPG1_LVL, P_LPG2_LVL },
                   { P_OSC_FINE, P_WF_OFFSET, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT } },
     /* ENV   */ { { P_ENV_ATT, P_ENV_DEC, P_PUL_RATE, P_RND_RATE, P_INV_AMT, P_RND_LEVEL },
-                  { P_ENV_MODE, P_CLK_SRC, P_CLK_DIV, P_RND_MODE, P_INV_B, P_SYMM } },
+                  { P_ENV_MODE, P_OSC_WAVE, P_CLK_DIV, P_RND_MODE, P_INV_B, P_SYMM } },
     /* SEQKB */ { { P_SEQ_N, P_STEP5, P_STEP1, P_STEP2, P_STEP3, P_STEP4 },
                   { P_SEQ_MODE, P_PORTA, P_PRESS, P_ARP_MODE, P_ARP_OCT, P_ARP_GATE } },
     /* PATCH */ { { P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG, P_NONE },
@@ -234,6 +238,7 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_LPG1_LVL:   return eng->lpg.ch[0].level;
     case P_LPG2_LVL:   return eng->lpg.ch[1].level;
     case P_OSC_FINE:   return eng->osc_fine_c;
+    case P_OSC_WAVE:   return eng->osc.wave;
     case P_SYMM:       return eng->symmetry;
     case P_WF_OFFSET:  return eng->wf.offset;
     case P_MOD_FREQ:   return eng->mod_pitch_q8 >> 8;
@@ -299,6 +304,7 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_LPG1_LVL:   easel_dual_lpg_set_level(&eng->lpg, 0, v); break;
     case P_LPG2_LVL:   easel_dual_lpg_set_level(&eng->lpg, 1, v); break;
     case P_OSC_FINE:   easel_engine_fine_set(v); break;
+    case P_OSC_WAVE:   easel_osc_set_wave(&eng->osc, (uint8_t)v); break;
     case P_SYMM:       eng->symmetry = v; break;
     case P_WF_OFFSET:  easel_wavefolder_set_offset(&eng->wf, v); break;
     case P_MOD_FREQ:   eng->mod_pitch_q8 = v << 8; break;

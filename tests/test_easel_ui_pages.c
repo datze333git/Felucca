@@ -4,7 +4,8 @@
  * V1 polish: walks every row of the control table on every page and layer
  * (the value changes, a footer and a redraw follow), the PRESETS page
  * select, knob acceleration, the PATCH cable toggle and its detent
- * threshold, ADDR jumps, plate keys and a clean EDIT release.
+ * threshold, the ENV EDIT osc wave knob, ADDR jumps, plate keys and a
+ * clean EDIT release.
  */
 #include "easel_common.h"
 
@@ -73,6 +74,26 @@ static void test_table_walk(void)
                 printf("FAIL parameter %u (%s) is not reachable from any page\n", (unsigned)r, easel_ui_ctl((uint8_t)r)->name),
                 easel_test_failures++;
     }
+}
+
+/* the ENV page's edit layer ALGO slot is the principal osc wave now
+ * (TRI / SINE / SQUARE); the P_CLK_SRC it replaced stays on the SYS page */
+static void test_osc_wave_knob(void)
+{
+    fresh();
+    ui.page = EASEL_UI_PAGE_ENV;
+    ui.edit = 1;
+    CHECKEQ(easel_ui_page_param(EASEL_UI_PAGE_ENV, 1, 1), P_OSC_WAVE, "ENV EDIT ALGO is the osc wave");
+    CHECKEQ(E->osc.wave, 0, "the engine starts on triangle");
+    easel_ui_handle_encoder(&ui, E, EASEL_ENC_ALGO, 1, 20000);
+    CHECKEQ(E->osc.wave, 1, "ALGO +1: triangle -> sine");
+    easel_ui_handle_encoder(&ui, E, EASEL_ENC_ALGO, 1, 20100);
+    CHECKEQ(E->osc.wave, 2, "sine -> square");
+    easel_ui_handle_encoder(&ui, E, EASEL_ENC_ALGO, 1, 20200);
+    CHECKEQ(E->osc.wave, 2, "square clamps (TRI / SINE / SQUARE only)");
+    easel_ui_handle_encoder(&ui, E, EASEL_ENC_ALGO, -1, 20300);
+    CHECKEQ(E->osc.wave, 1, "and back down");
+    CHECKEQ(easel_ui_sys_row_id(5), P_CLK_SRC, "the clock source stays reachable on the SYS page");
 }
 
 static void test_pages_accel(void)
@@ -196,6 +217,7 @@ static void test_keys_edit(void)
 int main(void)
 {
     test_table_walk();
+    test_osc_wave_knob();
     test_pages_accel();
     test_patch_toggle();
     test_keys_edit();

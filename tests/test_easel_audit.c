@@ -147,15 +147,16 @@ static void test_presets(void)
     fresh();
     E->fm_index = 3333;
     E->wf.offset = 11111;
-    CHECKEQ(easel_preset_save(9, E, 1), 0, "v7 save");
+    CHECKEQ(easel_preset_save(9, E, 1), 0, "v8 save");
     fresh();
     rc = easel_preset_load(9, E);
-    CHECKEQ(rc, 0, "v7 record loads");
-    CHECKEQ(E->wf.offset, 11111, "v7 fold bias restored");
+    CHECKEQ(rc, 0, "v8 record loads");
+    CHECKEQ(E->wf.offset, 11111, "fold bias restored");
     {
         easel_preset_t q;
         p_pack(&q, E, 1);
         q.b.version = P_VERSION_V6;                 /* as a v6 firmware wrote it */
+        q.spring_predly = 700;                      /* a v6 record carries its pre-delay */
         q.wf_offset = 0;
         q.b.crc = p_crc16((const uint8_t *)&q + 8u, P_LEN_V6 - 8u);
         CHECKEQ(st_save((uint32_t)OBJ_EASEL0 + 10, &q, P_LEN_V6), 0, "a v6 record (P_LEN_V6 bytes) written");
@@ -164,9 +165,38 @@ static void test_presets(void)
     E->wf.offset = 999;
     rc = easel_preset_load(10, E);
     CHECKEQ(rc, 0, "a v6 record still loads");
-    CHECKEQ(E->wf.offset, 0, "...with the fold bias at its default");
+    CHECKEQ(E->spring.prdly, 700, "...with its v6 pre-delay applied");
+    CHECKEQ(E->wf.offset, 0, "...and the fold bias at its default");
     CHECKEQ(E->fm_index, 3333, "...and its other fields kept");
     E->wf.offset = 0;
+
+    /* v8: the principal osc wave round-trips, and a v7 record (written
+     * without the v8 tail) still loads with the wave at its default while
+     * keeping the fold bias a v7 firmware stored */
+    fresh();
+    easel_osc_set_wave(&E->osc, 2);
+    E->fm_index = 5555;
+    E->wf.offset = 7777;
+    CHECKEQ(easel_preset_save(11, E, 1), 0, "v8 save with a square osc");
+    fresh();
+    rc = easel_preset_load(11, E);
+    CHECKEQ(rc, 0, "v8 record loads");
+    CHECKEQ(E->osc.wave, 2, "the v8 square wave is restored");
+    {
+        easel_preset_t q;
+        p_pack(&q, E, 1);
+        q.b.version = P_VERSION_V7;                 /* as a v7 firmware wrote it */
+        q.osc_wave = 0;
+        q.b.crc = p_crc16((const uint8_t *)&q + 8u, P_LEN_V7 - 8u);
+        CHECKEQ(st_save((uint32_t)OBJ_EASEL0 + 11, &q, P_LEN_V7), 0, "a v7 record (P_LEN_V7 bytes) written");
+    }
+    fresh();
+    easel_osc_set_wave(&E->osc, 1);
+    rc = easel_preset_load(11, E);
+    CHECKEQ(rc, 0, "a v7 record still loads");
+    CHECKEQ(E->osc.wave, 0, "...with the osc wave at its default (triangle)");
+    CHECKEQ(E->wf.offset, 7777, "...and the v7 fold bias applied, not defaulted");
+    CHECKEQ(E->fm_index, 5555, "...and its other fields kept");
 
     /* power cycle: the autosave brings back patch and page; a torn autosave keeps the old one */
     fresh();
