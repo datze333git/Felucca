@@ -72,14 +72,17 @@ int32_t easel_modosc_process(easel_modosc_state_t *s);
 void    easel_modosc_process_block(easel_modosc_state_t *s, int32_t *out, uint32_t n);
 
 /* ------------------------------------------------------------------ */
-/* 3. Wavefolder: multi-stage asymmetric diode-style fold, symmetry,
- *    offset, morph sine -> folded -> saw/sq.                          */
+/* 3. Wavefolder: multi-stage asymmetric diode-style fold. TIMBRE is the
+ *    gain into fixed fold rails (level-matched), symmetry skews them,
+ *    offset biases the folded path, morph sine -> folded -> saw/sq.   */
 typedef struct {
-    int32_t drive;         /* Q15 timbre / fold amount 0..32767         */
+    int32_t drive;         /* Q15 timbre: gain into the rails 0..32767 */
     int32_t symmetry;      /* Q15 -32768..32767                         */
-    int32_t offset;        /* Q15 pre-fold offset                       */
+    int32_t offset;        /* Q15 pre-fold offset (the folded path only)*/
     int32_t morph;         /* Q15 0 = dry .. 32767 = saw/sq             */
     uint8_t wave;          /* morph target: 0 = saw, 1 = square         */
+    int32_t dcx, dcy;      /* folded-path DC blocker: the fold bias must
+                            * not ride a DC offset into the chain       */
 } easel_wavefolder_state_t;
 
 void    easel_wavefolder_init(easel_wavefolder_state_t *s);

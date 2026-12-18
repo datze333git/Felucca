@@ -8,10 +8,11 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 6u                      /* v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8; v3: mod_hz_q16 */
+#define P_VERSION 7u                      /* v7: wf_offset; v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8 */
 #define P_VERSION_V2 2u
 #define P_VERSION_V4 4u                   /* mod_pitch_q8 (key-tracked mod osc) */
 #define P_VERSION_V5 5u                   /* spring_damp */
+#define P_VERSION_V6 6u                   /* spring_predly */
 #define P_VERSION_V1 1u
 
 typedef struct {
@@ -56,7 +57,9 @@ typedef struct {
  * still loads: the new controls take their defaults. v6 reuses the two bytes
  * that were reserved since v2, so its size and every earlier field's offset
  * are unchanged: a v5 record (its reserved bytes are 0) still validates and
- * loads, and only its pre-delay falls back to the default. */
+ * loads, and only its pre-delay falls back to the default. v7 appends
+ * wf_offset: a v5/v6 record (P_LEN_V6 bytes) still validates and loads, with
+ * only the fold bias at its default. */
 typedef struct {
     easel_preset_v1_t b;
     int32_t osc_fine_c, symmetry, morph, inv_amt, inv_b, pressure_scale, rand_level;
@@ -65,7 +68,12 @@ typedef struct {
     uint8_t mod_dest, env_mode, rand_mode, rand_rate, clk_div, arp_oct, arp_latch, arp_gate;
     uint8_t arp_div, page;
     uint16_t spring_predly;               /* v6: spring pre-delay in samples (v2..v5: the reserved 2 bytes) */
+    int32_t wf_offset;                    /* v7: wavefolder fold bias (v2..v6: absent) */
 } easel_preset_t;
+
+/* the length a v5/v6 record was written with: everything before the v7 tail
+ * (wf_offset is the last field, so its offset is exactly that length) */
+#define P_LEN_V6 ((uint32_t)(sizeof(easel_preset_t) - sizeof(((easel_preset_t *)0)->wf_offset)))
 
 #if __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(easel_preset_t) < 3840u, "preset must fit one storage payload");
@@ -98,6 +106,7 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     p_clear(q, sizeof *q);
     q->osc_fine_c = eng->osc_fine_c;
     q->symmetry = eng->symmetry;
+    q->wf_offset = eng->wf.offset;
     q->morph = eng->morph;
     q->inv_amt = eng->inv_amt;
     q->inv_b = eng->inv.g2;
@@ -162,15 +171,16 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     p->crc = p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
 }
 
-/* a v2 record is the whole struct; a v1 record is the v1 body only (the
- * caller zero-fills the rest and sets the defaults in p_defaults) */
+/* a v2..v7 record: the whole struct, or a v5/v6 record without the v7 tail
+ * (the CRC covers the length the record was written with) */
 static int p_ok(const easel_preset_t *q, uint32_t len)
 {
     const easel_preset_v1_t *p = &q->b;
     if (p->magic != P_MAGIC)
         return 0;
-    if (p->version >= P_VERSION_V2 && p->version <= P_VERSION && len >= sizeof *q)
-        return p->crc == p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
+    if (p->version >= P_VERSION_V2 && p->version <= P_VERSION &&
+        (len == sizeof *q || len == P_LEN_V6))
+        return p->crc == p_crc16((const uint8_t *)q + 8u, len - 8u);
     if (p->version == P_VERSION_V1 && len >= sizeof *p)
         return p->crc == p_crc16((const uint8_t *)p + 8u, (uint32_t)(sizeof *p - 8u));
     return 0;
@@ -187,6 +197,7 @@ static void p_defaults(easel_preset_t *q)
     q->lpg_cut[1] = 14336;              /* 45 semitones, as the engine default */
     q->spring_damp = 12288;
     q->spring_predly = EASEL_SPRING_PREDLY_DEF;
+    q->wf_offset = 0;                   /* v7: no fold bias */
     q->arp_oct = 1;
     q->arp_gate = 50;
     q->arp_div = 1;
@@ -248,6 +259,7 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     /* the V1 controls */
     easel_engine_fine_set(q->osc_fine_c);
     eng->symmetry = q->symmetry;
+    easel_wavefolder_set_offset(&eng->wf, q->b.version >= P_VERSION ? q->wf_offset : 0);
     eng->morph = q->morph;
     easel_engine_inv_set(q->inv_amt);
     easel_inverter_set(&eng->inv, eng->inv.g1, q->inv_b);

@@ -231,6 +231,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     eng.fm_att = 32767;                         /* +1 */
     eng.am_depth = 4096;                        /* Q15 0.125 */
     eng.wf_drive = 12288;                       /* Q15 0.375 */
+    eng.morph = 16384;                  /* fully folded: TIMBRE is audible from the first detent */
     eng.master = 32767;                         /* Q15 1.0 */
     eng.lpg1_mix = 32767;
     eng.lpg2_mix = 32767;               /* LPG2 (the mod-osc voice) is a full parallel voice, matched to LPG1 */

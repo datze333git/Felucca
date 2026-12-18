@@ -51,6 +51,7 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_LPG2_LVL,   EASEL_FMT_PCT,    AC, "LPG2", 0, 32767, 512, 0),
     CT(P_OSC_FINE,   EASEL_FMT_CENT,   AC, "FINE", -100, 100, 1, 0),
     CT(P_SYMM,       EASEL_FMT_SIGNED, AC, "SYMM", -32768, 32767, 512, 0),
+    CT(P_WF_OFFSET,  EASEL_FMT_SIGNED, AC, "WF OFST", -32768, 32767, 512, 0),
     CT(P_MOD_FREQ,   EASEL_FMT_ST,     0,  "MOD OSC", -24, 24, 1, 0),
     CT(P_MOD_DEST,   EASEL_FMT_NAME,   0,  "MODDEST", 0, 3, 1, N_MODDEST),
     CT(P_LPG1_CUT,   EASEL_FMT_PCT,    AC, "CUT1", 0, 32767, 512, 0),
@@ -104,9 +105,9 @@ const easel_ctl_t *easel_ui_ctl(uint8_t id)
  * (PRESETS changes the page; GLO + SELECT trims the master.) */
 static const uint8_t page_map[4][2][6] = {
     /* 208C  */ { { P_OSC_COARSE, P_TIMBRE, P_FM, P_MORPH, P_LPG1_LVL, P_LPG2_LVL },
-                  { P_OSC_FINE, P_SYMM, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT } },
+                  { P_OSC_FINE, P_WF_OFFSET, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT } },
     /* ENV   */ { { P_ENV_ATT, P_ENV_DEC, P_PUL_RATE, P_RND_RATE, P_INV_AMT, P_RND_LEVEL },
-                  { P_ENV_MODE, P_CLK_SRC, P_CLK_DIV, P_RND_MODE, P_INV_B, P_NONE } },
+                  { P_ENV_MODE, P_CLK_SRC, P_CLK_DIV, P_RND_MODE, P_INV_B, P_SYMM } },
     /* SEQKB */ { { P_SEQ_N, P_STEP5, P_STEP1, P_STEP2, P_STEP3, P_STEP4 },
                   { P_SEQ_MODE, P_PORTA, P_PRESS, P_ARP_MODE, P_ARP_OCT, P_ARP_GATE } },
     /* PATCH */ { { P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG, P_NONE },
@@ -234,6 +235,7 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_LPG2_LVL:   return eng->lpg.ch[1].level;
     case P_OSC_FINE:   return eng->osc_fine_c;
     case P_SYMM:       return eng->symmetry;
+    case P_WF_OFFSET:  return eng->wf.offset;
     case P_MOD_FREQ:   return eng->mod_pitch_q8 >> 8;
     case P_MOD_DEST:   return eng->mod_dest;
     case P_LPG1_CUT:   return eng->lpg_cut[0];
@@ -298,6 +300,7 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_LPG2_LVL:   easel_dual_lpg_set_level(&eng->lpg, 1, v); break;
     case P_OSC_FINE:   easel_engine_fine_set(v); break;
     case P_SYMM:       eng->symmetry = v; break;
+    case P_WF_OFFSET:  easel_wavefolder_set_offset(&eng->wf, v); break;
     case P_MOD_FREQ:   eng->mod_pitch_q8 = v << 8; break;
     case P_MOD_DEST:   eng->mod_dest = (uint8_t)v; break;
     case P_LPG1_CUT:   easel_engine_lpg_cut_set(0, v); break;

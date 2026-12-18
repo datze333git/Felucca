@@ -2,7 +2,8 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  *
  * Host test for easel_wavefolder.c: drives a sine through the fold at
- * increasing drive and through the morph (dry -> folded -> square).
+ * increasing drive (fully folded = the default patch, then dry for
+ * reference) and through the morph (dry -> folded -> square).
  *   build/host/test_easel_wavefolder  ->  build/host/test_easel_wavefolder.wav
  */
 #include "easel_common.h"
@@ -18,7 +19,7 @@ int main(void)
     easel_wavefolder_state_t wf;
     easel_osc_state_t osc;
     FILE *f;
-    uint32_t block, total = 0;
+    uint32_t block, total = 0, sb;
     uint64_t sig = 0;
     uint32_t i;
 
@@ -31,18 +32,18 @@ int main(void)
     if (!f) { printf("cannot open output\n"); return 1; }
     wav_hdr(f, FRAMES);
 
+    sb = (uint32_t)(FS * SECS / CTL) / 3u;                 /* blocks per section */
     for (block = 0; block < (uint32_t)(FRAMES / CTL); block++) {
-        /* first two seconds: rising drive; third: morph dry -> square */
-        uint32_t sec = block / ((uint32_t)(FS * SECS / CTL) / 3u);
+        /* 1st: rising drive, fully folded (the default patch); 2nd: the same
+         * sweep dry, for reference; 3rd: morph dry -> folded -> square */
+        uint32_t sec = block / sb, sblk = block - sec * sb;
         easel_osc_process_block(&osc, 0, 0, 0, in, CTL);
         if (sec < 2u) {
-            easel_wavefolder_set_timbre(&wf, (int32_t)(((int64_t)block * 32767) /
-                                                       (uint32_t)(FS * SECS / CTL) / 2));
-            easel_wavefolder_set_morph(&wf, 0, 0);
+            easel_wavefolder_set_timbre(&wf, (int32_t)(((int64_t)sblk * 32767) / (int32_t)sb));
+            easel_wavefolder_set_morph(&wf, sec == 0u ? 16384 : 0, 0);
         } else {
             easel_wavefolder_set_timbre(&wf, 20000);
-            easel_wavefolder_set_morph(&wf, (int32_t)(((int64_t)(block -
-                        (uint32_t)(FS * SECS / CTL) / 3) * 32767) / (uint32_t)(FS * SECS / CTL)), 1);
+            easel_wavefolder_set_morph(&wf, (int32_t)(((int64_t)sblk * 32767) / (int32_t)sb), 1);
         }
         easel_wavefolder_process_block(&wf, in, L, CTL);
         for (i = 0; i < CTL; i++) {

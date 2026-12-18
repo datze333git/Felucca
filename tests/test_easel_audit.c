@@ -142,6 +142,32 @@ static void test_presets(void)
     CHECKEQ(E->kb.arp_gate, 80, "arp gate"); CHECKEQ(E->arp_div, 4, "arp division");
     CHECKEQ(page, EASEL_UI_PAGE_SEQKB, "the page is stored");
 
+    /* v7: the wavefolder fold bias round-trips, and a v6 record (written
+     * without the v7 tail) still loads with the bias at its default */
+    fresh();
+    E->fm_index = 3333;
+    E->wf.offset = 11111;
+    CHECKEQ(easel_preset_save(9, E, 1), 0, "v7 save");
+    fresh();
+    rc = easel_preset_load(9, E);
+    CHECKEQ(rc, 0, "v7 record loads");
+    CHECKEQ(E->wf.offset, 11111, "v7 fold bias restored");
+    {
+        easel_preset_t q;
+        p_pack(&q, E, 1);
+        q.b.version = P_VERSION_V6;                 /* as a v6 firmware wrote it */
+        q.wf_offset = 0;
+        q.b.crc = p_crc16((const uint8_t *)&q + 8u, P_LEN_V6 - 8u);
+        CHECKEQ(st_save((uint32_t)OBJ_EASEL0 + 10, &q, P_LEN_V6), 0, "a v6 record (P_LEN_V6 bytes) written");
+    }
+    fresh();
+    E->wf.offset = 999;
+    rc = easel_preset_load(10, E);
+    CHECKEQ(rc, 0, "a v6 record still loads");
+    CHECKEQ(E->wf.offset, 0, "...with the fold bias at its default");
+    CHECKEQ(E->fm_index, 3333, "...and its other fields kept");
+    E->wf.offset = 0;
+
     /* power cycle: the autosave brings back patch and page; a torn autosave keeps the old one */
     fresh();
     E->fm_index = 4242;
