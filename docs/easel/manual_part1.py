@@ -2,10 +2,10 @@
 
 
 def build(d):
-    d.title_block("Datzes Easal V1.0 RC9 - User Manual",
+    d.title_block("Datzes Easal V1.0 RC10 - User Manual",
                   "Buchla Music Easel style synthesizer (208C voice + 218e touch keyboard) for the M-VAVE FM-1\n"
-                  "Firmware package easel-1.0.0-rc9.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
-                  "SHA-256 75894eb8d3e4b801f68b28c51918317a4ee48e439b3e45ff76ad2d06c9d0ee9e")
+                  "Firmware package easel-1.0.0-rc10.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
+                  "SHA-256 be634e6ecb7fc91085fb6361e918eadbbb954902e220e29a83e7c3b27d90313b")
     d.note("This is a release CANDIDATE. It has been tested on the computer (28 Easel test steps, 0 failures) but has "
            "NOT yet been run on a real FM-1. Read section 12 (safety) before installing, and do the checks in "
            "HARDWARE_VALIDATION.md.", "STATUS")
@@ -53,13 +53,17 @@ def build(d):
         ["LFO", "mod oscillator range: audio / low", "mod oscillator wave: tri, saw, square", "-"],
         ["EDIT", "hold = second parameter set", "-", "-"],
         ["GLO", "hold, then SELECT = master trim", "-", "-"],
-        ["HOME", "page 1 (leaves a dialog)", "-", "calibration screen"],
+        ["HOME", "page 1 (leaves a dialog)", "-", "hardware check screen"],
         ["SAVE", "slot browser (load); in it: cancel", "-", "save dialog"],
         ["ARP", "arpeggiator on / off", "arpeggiator latch", "-"],
         ["SEQ", "sequencer run / stop", "arpeggiator step division 1, 2, 4, 8", "-"],
         ["PLAY", "Pulser stop / continue; confirms in dialogs", "-", "-"],
         ["REC", "clock source MIDI / internal", "-", "-"],
     ], [2, 5, 4, 2])
+    d.p("HOME tap returns to page 1 (or leaves a dialog). HOLD it for 0.8 s: the HOME LED breathes while the "
+        "hold registers, and releasing then opens the CALIBRATE screen - a read-only hardware check, not a "
+        "calibration (live MASTER pot ADC 0-1023, the strongest touch pressure seen /1023, PORTA state). "
+        "Nothing is stored. PLAY (or a HOME tap) leaves it.")
     d.h2("3.3 Touch keys and the MASTER pot")
     d.bullets([
         "27 touch keys, F3 to G5 (MIDI notes 53 to 79). OCT- / OCT+ shift them by octaves (-2 to +2).",
