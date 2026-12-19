@@ -9,9 +9,9 @@ def build(d):
     d.table([
         ["Page", "SELECT", "ALGORITHM", "KNOB 1", "KNOB 2", "KNOB 3", "KNOB 4"],
         ["1 208C", "COARSE", "TIMBRE", "FM", "MORPH", "LPG1", "LPG2"],
-        ["1 + EDIT", "FINE", "SYMM", "MODFREQ", "MODDEST", "CUT1", "CUT2"],
+        ["1 + EDIT", "FINE", "WF OFST", "MODFREQ", "MODDEST", "CUT1", "CUT2"],
         ["2 ENV", "ATTACK", "DECAY", "PULSER", "RNDRATE", "INVERT", "RNDLVL"],
-        ["2 + EDIT", "ENVMODE", "CLOCK", "CLK DIV", "RNDMODE", "INVOFS", "-"],
+        ["2 + EDIT", "ENVMODE", "OSCWAVE", "CLK DIV", "RNDMODE", "INVOFS", "SYMM"],
         ["3 SEQ/KB", "STEPS", "STEP5", "STEP1", "STEP2", "STEP3", "STEP4"],
         ["3 + EDIT", "SEQMODE", "PORTA", "PRESS", "ARP", "OCTAVES", "GATE"],
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE", "-"],
@@ -20,10 +20,10 @@ def build(d):
     d.h2("Page 1 - 208C: oscillators, wavefolder, LPGs")
     d.bullets([
         "COARSE: oscillator pitch offset, -48 to +48 semitones, added to the key pitch. FINE: -100 to +100 cents.",
-        "TIMBRE: wavefolder drive. MORPH: wavefolder morph. SYMM: waveform symmetry (-100 to +100 %).",
+        "TIMBRE: wavefolder drive. MORPH: wavefolder morph. WF OFST: the wavefolder's fold bias (-100 to +100 %).",
         "FM: how much the modulation oscillator bends the main oscillator's frequency.",
-        "MODFREQ: modulation oscillator frequency (Hz); LFO button picks audio or low range, EDIT + LFO picks the "
-        "wave (triangle, saw, square). MODDEST: FM, AM, BOTH or OFF.",
+        "MODFREQ: the modulation oscillator's offset from the played note, -24 to +24 semitones (key-tracked). "
+        "The LFO button picks audio or low range, EDIT + LFO picks the wave (triangle, saw, square). MODDEST: FM, AM, BOTH or OFF.",
         "LPG1 / LPG2: the level of each low-pass gate in the mix. CUT1 / CUT2: the base cutoff of each gate. "
         "FX and SCL cycle the gate mode: LPF (filter only), VCA (amplifier only) or COMBO (both).",
     ])
@@ -31,10 +31,13 @@ def build(d):
     d.bullets([
         "ATTACK / DECAY: envelope times, 1 ms to 3 s. ENVMODE: SINGLE (one shot per trigger), SUSTAIN (holds while "
         "the key is down, releases after) or CYCLE (loops).",
-        "PULSER: the internal clock period, 20 ms to 2 s (default 250 ms = 4 Hz). CLOCK: INT (internal), MIDI "
-        "(external clock, same as REC) or EXT. CLK DIV: MIDI clock division 1/4, 1/8, 1/16, 1/32.",
+        "PULSER: the internal clock period, 20 ms to 2 s (default 250 ms = 4 Hz). CLK DIV: MIDI clock division "
+        "1/1 to 1/32 (triplets included); the clock source (INT, MIDI, EXT) is on the SYS page, REC toggles INT/MIDI.",
         "RNDRATE (1 to 16) and RNDLVL: speed and level of the random source. RNDMODE: STEPPED (sample and hold) or SMOOTH.",
-        "INVERT / INVOFS: amount and offset of the inverter (a mirrored copy of the envelope or sequencer).",
+        "SYMM: wavefolder symmetry, skews the fold rails (edit layer, -100 to +100 %).",
+        "INVERT / INVOFS: the two input gains of the inverter, -100 to +100 % (negative inverts): INVERT scales "
+        "the envelope, INVOFS the sequencer voltage; their sum is published as the patch source INV (page 4). "
+        "With no INV cable, or while the envelope is idle and the sequencer stopped, they change nothing audible.",
     ])
     d.h2("Page 3 - Sequencer, keyboard, arpeggiator")
     d.bullets([

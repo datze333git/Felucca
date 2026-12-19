@@ -29,9 +29,9 @@ def quickref(out):
     d.table([
         ["Page", "SELECT", "ALGORITHM", "KNOB 1", "KNOB 2", "KNOB 3", "KNOB 4"],
         ["1 208C", "COARSE", "TIMBRE", "FM", "MORPH", "LPG1", "LPG2"],
-        ["1 + EDIT", "FINE", "SYMM", "MODFREQ", "MODDEST", "CUT1", "CUT2"],
+        ["1 + EDIT", "FINE", "WF OFST", "MODFREQ", "MODDEST", "CUT1", "CUT2"],
         ["2 ENV", "ATTACK", "DECAY", "PULSER", "RNDRATE", "INVERT", "RNDLVL"],
-        ["2 + EDIT", "ENVMODE", "CLOCK", "CLK DIV", "RNDMODE", "INVOFS", "-"],
+        ["2 + EDIT", "ENVMODE", "OSCWAVE", "CLK DIV", "RNDMODE", "INVOFS", "SYMM"],
         ["3 SEQ/KB", "STEPS", "STEP5", "STEP1", "STEP2", "STEP3", "STEP4"],
         ["3 + EDIT", "SEQMODE", "PORTA", "PRESS", "ARP", "OCTAVES", "GATE"],
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE (2 clicks)", "-"],
@@ -63,8 +63,10 @@ def quickref(out):
                     "SEP seq pulse | KBD key pitch | PRE pressure | KPU key pulse | INV inverter"],
         ["Destinations", "PIT pitch | FM | AM | FLD fold drive | MPH fold morph | L1S/L1C LPG1 strike/cutoff | "
                          "L2S/L2C LPG2 strike/cutoff | SPR spring | MAS master"],
-        ["Default cables", "SEP>L1S 75% | ENV>L1C 75% | RSM>FM 12% | PRE>FLD 50%"],
+        ["Default cables", "SEP>L1S 75% | ENV>L1C 75% | ENV>L2C 75% | RSM>FM 12% | PRE>FLD 50%"],
     ], [1.3, 8], header=False, size=7.5)
+    d.p("INVERT / INVOFS (page 2 KNOB 3, INVOFS with EDIT) are the two input gains of the INV source (envelope / "
+        "sequencer voltage). Nothing sounds until INV is cabled to a destination here.")
     d.h2("MIDI (channel 1 default; OMNI or 1-16 on page 6)")
     d.table([
         ["Note on/off", "CC 1", "CC 7", "CC 11", "CC 64", "CC 65 / 75", "CC 74", "CC 120 / 123", "Prog 0-31", "Pressure"],
