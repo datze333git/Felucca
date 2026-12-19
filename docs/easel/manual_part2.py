@@ -43,7 +43,9 @@ def build(d):
     d.bullets([
         "STEPS: 3 to 5 steps. STEP1 to STEP5: the control voltage of each step (-100 to +100 %).",
         "SEQMODE: SEQ (in order), RAND (random, never the same step twice) or ADDR (EDIT + keys 1 to 5 jump to a step).",
-        "PORTA: portamento (glide) time between keys; 0 = none. PRESS: how much key pressure counts.",
+        "PORTA: portamento (glide) time between keys; 0 = none. PRESS: how much key pressure counts (-100 to "
+        "+100 %). The keys read pressure while held (F3 .. G5); the KB PRESSURE source (PRE) carries it into the "
+        "patchbay (default cable: PRE -> fold drive 50 %). MIDI channel pressure drives the same source.",
         "ARP: OFF, UP, DOWN, RANDOM, UPDOWN, ORDER. OCTAVES: 1 to 3. GATE: 10 to 100 % of each step. At 100 % the "
         "arpeggiator plays legato.",
     ])

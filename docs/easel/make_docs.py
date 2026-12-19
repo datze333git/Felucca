@@ -54,8 +54,9 @@ def quickref(out):
         ["REC", "clock: MIDI / internal", "-", "-"],
     ], [1.6, 4, 1.8, 1.4], size=7.5)
     d.h2("Keys and pot")
-    d.p("27 touch keys F3-G5. EDIT + keys 1-12 = voltage plates. Sequencer ADDR: EDIT + keys 1-5 = jump to step. "
-        "MASTER pot = level.")
+    d.p("27 touch keys F3-G5; the keys read pressure while held. EDIT + keys 1-12 = voltage plates. Sequencer ADDR: "
+        "EDIT + keys 1-5 = jump to step. PRESS (page 3 EDIT) scales the pressure into the source PRE (default "
+        "cable: PRE -> fold drive 50 %); MIDI channel pressure drives the same CV. MASTER pot = level.")
     d.add_page()
     d.h2("Patchbay (page 4): 11 sources x 11 destinations, amount 0 = no cable")
     d.table([
