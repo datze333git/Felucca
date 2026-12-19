@@ -340,7 +340,7 @@ void    easel_patchbay_process(const easel_patchbay_state_t *s, const int32_t *s
 #define EASEL_SPRING_MAX_DLY 1664u      /* Freeverb comb tunings at 44.1k (max 1617) */
 #define EASEL_SPRING_APS     4u
 #define EASEL_SPRING_AP_DLY  600u       /* Freeverb allpass tunings (max 556) */
-#define EASEL_SPRING_PREDLY_MAX 2048u   /* pre-delay buffer (up to ~46 ms) */
+#define EASEL_SPRING_PREDLY_MAX 1024u   /* pre-delay buffer (up to ~23 ms) */
 #define EASEL_SPRING_PREDLY_DEF 512u    /* default tap (~11.6 ms) */
 
 typedef struct {

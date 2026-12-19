@@ -4,7 +4,7 @@
  * Fluffy plate / hall reverb: a Freeverb-style tank. Eight parallel damped
  * comb filters build the tail, four series allpass diffusers smear it into
  * a dense fluff, an input high-pass keeps the deep bass out and a settable
- * pre-delay (0..2048 samples) separates the wet from the dry. The wet is
+ * pre-delay (0..1024 samples) separates the wet from the dry. The wet is
  * ADDED on top of the full dry path (a send), so raising SPRING never ducks
  * the level. Fits the pi32v2: int16 delay lines, no division, no >64-bit
  * multiply.

@@ -6,6 +6,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 #include "../firmware/src/easel/easel_engine.c"
 
 static easel_sample_t L[CTL], R[CTL];

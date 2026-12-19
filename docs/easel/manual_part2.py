@@ -2,7 +2,7 @@
 
 
 def build(d):
-    d.h1("4. The six pages")
+    d.h1("4. The seven pages")
     d.p("PRESETS turns through the pages. Each page has six parameters on SELECT, ALGORITHM and KNOB 1-4 "
         "(left to right in the table). Hold EDIT for the second set. The value you changed is shown for about 1.2 "
         "seconds as NAME VALUE in a footer line.")
@@ -16,6 +16,7 @@ def build(d):
         ["3 + EDIT", "SEQMODE", "PORTA", "PRESS", "ARP", "OCTAVES", "GATE"],
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE", "-"],
         ["5 SCOPE", "CHANNEL", "TIME", "TIMBRE", "FM", "LPG1", "LPG2"],
+        ["7 DELAY", "DELAY", "FB", "MIX", "SYNC", "DIV", "DAMP"],
     ], [2.2, 2, 2, 2, 2, 2, 2], size=8)
     d.h2("Page 1 - 208C: oscillators, wavefolder, LPGs")
     d.bullets([

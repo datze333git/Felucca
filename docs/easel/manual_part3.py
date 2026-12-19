@@ -42,6 +42,17 @@ def build(d):
         ["SPRING / SPR DMP", "spring reverb mix and damping"],
         ["CALIBRATE", "PLAY opens the calibration screen"],
     ], [3, 8], size=8)
+    d.h2("Page 7 - DELAY: the echo, before the spring")
+    d.bullets([
+        "DELAY: the echo time, 1 to 500 ms. SYNC: OFF keeps that time in ms; CLK makes the time follow the "
+        "measured clock (the pulser, or MIDI when the clock source is MIDI) and DIV picks the multiple of one "
+        "clock period: 1/4, 1/2, 1/1, 2/1, 4/1 or 8/1.",
+        "FB: the feedback amount, the number of repeats. DAMP: the tone of the repeats (0 % = dark, the repeats "
+        "die out quickly; 100 % = bright, they stay open). At high FB with a bright DAMP the echo can run away: "
+        "turn FB back first.",
+        "MIX: the echo level. At 0 % the delay is bypassed bit-exactly, so the dry stays untouched.",
+        "The delay sits before the spring reverb, so the reverb carries the whole echo tail.",
+    ])
 
     d.h1("5. Touch keyboard (218e)")
     d.bullets([

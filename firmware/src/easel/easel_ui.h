@@ -66,6 +66,7 @@ typedef enum {
     EASEL_UI_PAGE_PATCH,             /* 4: the virtual patch matrix           */
     EASEL_UI_PAGE_SCOPE,             /* 5: oscilloscope                       */
     EASEL_UI_PAGE_SYS,               /* 6: slots, MIDI, clock, calibrate      */
+    EASEL_UI_PAGE_DELAY,             /* 7: the delay effect                   */
     EASEL_UI_MODAL_LOAD,             /* SAVE tap: slot browser                */
     EASEL_UI_MODAL_SAVE,             /* SAVE hold: save dialog                */
     EASEL_UI_MODAL_CAL,              /* HOME hold: ADC / touch trim           */
@@ -73,7 +74,7 @@ typedef enum {
 } easel_ui_page_t;
 
 #define EASEL_UI_PAGE_FIRST EASEL_UI_PAGE_208C
-#define EASEL_UI_PAGE_LAST  EASEL_UI_PAGE_SYS
+#define EASEL_UI_PAGE_LAST  EASEL_UI_PAGE_DELAY
 #define EASEL_UI_SLOTS 32u
 #define EASEL_UI_SLOT_AUTOSAVE 31u
 #define EASEL_SPLASH_MS 1800u        /* the splash ends on its own after this */
@@ -92,6 +93,7 @@ enum {
     P_SC_CH, P_SC_TB, P_SC_VZ,
     P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG,
     P_SLOT, P_AUTOSAVE, P_MIDI_CH, P_CLK_DIV, P_SPR_MIX, P_SPR_DEC, P_SPR_DAMP, P_SPR_PREDLY,
+    P_DELAY_TIME, P_DELAY_FEEDBACK, P_DELAY_MIX, P_DELAY_SYNC, P_DELAY_DIV, P_DELAY_DAMP,
     P_COUNT
 };
 enum { EASEL_FMT_PCT, EASEL_FMT_INT, EASEL_FMT_NAME, EASEL_FMT_MS, EASEL_FMT_ST,

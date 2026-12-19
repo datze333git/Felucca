@@ -7,6 +7,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 #define SECS 4
 
 #include "../firmware/src/easel/easel_engine.c"

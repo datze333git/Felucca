@@ -10,7 +10,7 @@
  *   Complex Osc -> Wavefolder -> LPG 1 -> West Coast Mixer
  *   Mod Osc     -----------------------> LPG 2 ---->
  *   Seq / Env / Random / Pulser -> control sources
- *   Mixer -> Spring Reverb -> Limiter -> FM1 I2S
+ *   Mixer -> Delay -> Spring Reverb -> Limiter -> FM1 I2S
  *
  * One static engine state (no allocation in the audio path). Control
  * signals (patchbay, envelopes, seq, random) advance once per block;
@@ -41,6 +41,7 @@ static void engine_clear(void *p, int n)
 #include "easel_inverter.c"
 #include "easel_patchbay.c"
 #include "easel_fx_spring.c"
+#include "easel_fx_delay.c"
 /* kept from the M1 tree */
 #include "easel_midi_clock.c"
 
@@ -205,6 +206,7 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     easel_inverter_init(&eng.inv);
     easel_patchbay_init(&eng.pb);
     easel_fx_spring_init(&eng.spring);
+    easel_fx_delay_init(&eng.delay);
 
     /* default patch: the pulser clocks the env and strikes LPG1; the env opens
      * both LPGs, and the keys strike LPG2 (the mod-osc voice: it opens on
@@ -278,6 +280,19 @@ int easel_engine_init(const easel_engine_cfg_t *cfg)
     easel_seq_5step_set_cv(&eng.seq, 2, 16384);
     easel_seq_5step_set_cv(&eng.seq, 3, 8192);
     easel_seq_5step_set_cv(&eng.seq, 4, 0);
+
+    /* delay: off by default (mix 0 = bypassed); the working controls mirror it */
+    eng.delay_time_ms = 250;
+    eng.delay_feedback_q15 = 0;
+    eng.delay_mix_q15 = 0;
+    eng.delay_lp_q15 = 32767;                   /* bright repeats */
+    eng.delay_sync_mode = 0;
+    eng.delay_div = 2;                          /* clock sync: 1/1 */
+    easel_fx_delay_set_time_ms(&eng.delay, eng.delay_time_ms);
+    easel_fx_delay_set_feedback(&eng.delay, eng.delay_feedback_q15);
+    easel_fx_delay_set_mix(&eng.delay, eng.delay_mix_q15);
+    easel_fx_delay_set_damp(&eng.delay, eng.delay_lp_q15);
+    easel_fx_delay_set_sync(&eng.delay, eng.delay_sync_mode, eng.delay_div);
 
     for (ch = 0; ch < EASEL_PATCH_DST_COUNT; ch++)
         eng.dst[ch] = 0;
@@ -431,6 +446,9 @@ static void engine_control_block(void)
     eng.lpg.ch[1].cut_mod = (int32_t)(((int64_t)eng.dst[EASEL_PATCH_DST_LPG2_CUT] * (24 << 8)) >> 15);
     eng.spring.mix_mod = eng.dst[EASEL_PATCH_DST_SPRING_MIX];
     eng.master_mod = eng.dst[EASEL_PATCH_DST_MASTER];
+    /* the delay: a clock-synced time follows the measured clock every block */
+    if (eng.delay_sync_mode)
+        easel_fx_delay_set_clock(&eng.delay, eng.clk.period_blocks);
     engine_patch_strike(0, eng.dst[EASEL_PATCH_DST_LPG1_STRIKE], trig);
     engine_patch_strike(1, eng.dst[EASEL_PATCH_DST_LPG2_STRIKE], kb_pulse);
 
@@ -447,7 +465,7 @@ int easel_engine_process(easel_sample_t *out_l, easel_sample_t *out_r, uint32_t 
     engine_control_block();
 
     for (i = 0; i < n; i++) {
-        int32_t pitch, mod, osc_out, folded, l1, l2, mix, spring, out;
+        int32_t pitch, mod, osc_out, folded, l1, l2, mix, delayed, spring, out;
         uint8_t sync_trig;
 
         pitch = easel_218e_pitch_cv(&eng.kb) + eng.freq_base_q8 +   /* 208 FREQ offset */
@@ -475,7 +493,8 @@ int easel_engine_process(easel_sample_t *out_l, easel_sample_t *out_r, uint32_t 
 
         mix = (int32_t)(((int64_t)l1 * eng.lpg1_mix) >> 15) +
               (int32_t)(((int64_t)l2 * eng.lpg2_mix) >> 15);
-        spring = easel_fx_spring_process(&eng.spring, mix);
+        delayed = easel_fx_delay_process(&eng.delay, mix);
+        spring = easel_fx_spring_process(&eng.spring, delayed);
         out = sat_knee(spring);
         out = (int32_t)(((int64_t)out * clampi(eng.master + eng.master_mod, 0, 32767)) >> 15);
 
@@ -621,4 +640,36 @@ void easel_engine_master_set(int32_t level_q15)
 void easel_engine_freqbase_set(int32_t q8)
 {
     eng.freq_base_q8 = q8;
+}
+
+/* --- delay (the DELAY page; the delay sits before the spring) --- */
+void easel_engine_delay_set_time_ms(int32_t ms)
+{
+    eng.delay_time_ms = clampi(ms, 1, (int32_t)EASEL_DELAY_MAX_MS);
+    easel_fx_delay_set_time_ms(&eng.delay, eng.delay_time_ms);
+}
+
+void easel_engine_delay_set_feedback(int32_t q15)
+{
+    eng.delay_feedback_q15 = clampi(q15, 0, 32767);
+    easel_fx_delay_set_feedback(&eng.delay, eng.delay_feedback_q15);
+}
+
+void easel_engine_delay_set_mix(int32_t q15)
+{
+    eng.delay_mix_q15 = clampi(q15, 0, 32767);
+    easel_fx_delay_set_mix(&eng.delay, eng.delay_mix_q15);
+}
+
+void easel_engine_delay_set_damp(int32_t q15)
+{
+    eng.delay_lp_q15 = clampi(q15, 0, 32767);
+    easel_fx_delay_set_damp(&eng.delay, eng.delay_lp_q15);
+}
+
+void easel_engine_delay_set_sync(uint8_t mode, uint8_t div)
+{
+    eng.delay_sync_mode = mode > 1u ? 1u : mode;
+    eng.delay_div = div > 5u ? 5u : div;
+    easel_fx_delay_set_sync(&eng.delay, eng.delay_sync_mode, eng.delay_div);
 }

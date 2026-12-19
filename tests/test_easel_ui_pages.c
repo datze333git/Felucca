@@ -9,6 +9,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 #include "../firmware/src/easel/easel_engine.c"
 #include "../firmware/src/easel/easel_ui.c"
 
@@ -33,7 +35,7 @@ static const uint8_t ROLE[6] = { EASEL_ENC_SELECT, EASEL_ENC_ALGO, EASEL_ENC_KNO
 static void test_table_walk(void)
 {
     uint32_t page, layer, slot, seen[P_COUNT] = { 0 };
-    for (page = EASEL_UI_PAGE_208C; page <= EASEL_UI_PAGE_SCOPE; page++)
+    for (page = EASEL_UI_PAGE_208C; page <= EASEL_UI_PAGE_DELAY; page++)
         for (layer = 0; layer < 2u; layer++)
             for (slot = 0; slot < 6u; slot++) {
                 uint8_t id = easel_ui_page_param((uint8_t)page, (uint8_t)layer, (uint8_t)slot);
@@ -101,16 +103,16 @@ static void test_pages_accel(void)
     uint32_t i, t;
     int32_t a, b;
 
-    /* PRESETS visits all six pages, one per detent, and stays on the ends */
+    /* PRESETS visits all seven pages, one per detent, and stays on the ends */
     fresh();
-    for (i = 0; i < 5u; i++) {
+    for (i = 0; i < 6u; i++) {
         easel_ui_handle_encoder(&ui, E, EASEL_ENC_PRESETS, 1, 1000 + i * 300);
         CHECKEQ(ui.page, EASEL_UI_PAGE_208C + 1 + i, "PRESETS +1 = next page");
     }
     easel_ui_handle_encoder(&ui, E, EASEL_ENC_PRESETS, 5, 5000);
-    CHECKEQ(ui.page, EASEL_UI_PAGE_SYS, "no wrap at page 6");
+    CHECKEQ(ui.page, EASEL_UI_PAGE_DELAY, "no wrap at page 7");
     easel_ui_handle_encoder(&ui, E, EASEL_ENC_PRESETS, -100, 6000);
-    CHECKEQ(ui.page, EASEL_UI_PAGE_SCOPE, "a big turn is still one page per call");
+    CHECKEQ(ui.page, EASEL_UI_PAGE_SYS, "a big turn is still one page per call");
     for (i = 0; i < 8u; i++)
         easel_ui_handle_encoder(&ui, E, EASEL_ENC_PRESETS, -1, 6100 + i * 200);
     CHECKEQ(ui.page, EASEL_UI_PAGE_208C, "no wrap at page 1");

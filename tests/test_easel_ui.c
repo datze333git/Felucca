@@ -7,6 +7,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 #include "../firmware/src/easel/easel_engine.c"
 #include "../firmware/src/easel/easel_ui.c"
 
@@ -57,7 +59,7 @@ static void test_knobs_pages(void)
     CHECKEQ(ui.page, EASEL_UI_PAGE_208C, "no wrap below page 1");
     for (i = 0; i < 8; i++)
         easel_ui_handle_encoder(&ui, E, EASEL_ENC_PRESETS, 1, 91000 + i);
-    CHECKEQ(ui.page, EASEL_UI_PAGE_SYS, "no wrap above page 6");
+    CHECKEQ(ui.page, EASEL_UI_PAGE_DELAY, "no wrap above page 7");
 
     ui.page = EASEL_UI_PAGE_208C;
     easel_ui_handle_button(&ui, E, EASEL_BTN_EDIT, 1, 100000);

@@ -198,6 +198,43 @@ static void test_presets(void)
     CHECKEQ(E->wf.offset, 7777, "...and the v7 fold bias applied, not defaulted");
     CHECKEQ(E->fm_index, 5555, "...and its other fields kept");
 
+    /* v9: the delay round-trips (and the DELAY page with it), and a v8
+     * record (written without the v9 tail) still loads with the delay at
+     * its defaults (off) */
+    fresh();
+    E->fm_index = 6666;
+    easel_engine_delay_set_time_ms(400);
+    easel_engine_delay_set_feedback(12000);
+    easel_engine_delay_set_mix(20000);
+    easel_engine_delay_set_damp(9000);
+    easel_engine_delay_set_sync(1, 4);
+    CHECKEQ(easel_preset_save(12, E, EASEL_UI_PAGE_DELAY), 0, "v9 save with a delay");
+    fresh();
+    rc = easel_preset_load_page(12, E, &page);
+    CHECKEQ(rc, 0, "v9 record loads");
+    CHECKEQ(E->delay_time_ms, 400, "the delay time is restored");
+    CHECKEQ(E->delay_feedback_q15, 12000, "the feedback is restored");
+    CHECKEQ(E->delay_mix_q15, 20000, "the mix is restored");
+    CHECKEQ(E->delay_lp_q15, 9000, "the damp is restored");
+    CHECKEQ(E->delay_sync_mode, 1, "the sync mode is restored");
+    CHECKEQ(E->delay_div, 4, "the division is restored");
+    CHECKEQ(page, EASEL_UI_PAGE_DELAY, "the DELAY page is stored");
+    {
+        easel_preset_t q;
+        p_pack(&q, E, 1);
+        q.b.version = P_VERSION_V8;                 /* as a v8 firmware wrote it */
+        q.b.crc = p_crc16((const uint8_t *)&q + 8u, P_LEN_V8 - 8u);
+        CHECKEQ(st_save((uint32_t)OBJ_EASEL0 + 13, &q, P_LEN_V8), 0, "a v8 record (P_LEN_V8 bytes) written");
+    }
+    fresh();
+    E->fm_index = 999;
+    rc = easel_preset_load(13, E);
+    CHECKEQ(rc, 0, "a v8 record still loads");
+    CHECKEQ(E->delay_mix_q15, 0, "...with the delay off (its defaults)");
+    CHECKEQ(E->delay_time_ms, 250, "...at the default time");
+    CHECKEQ(E->delay_sync_mode, 0, "...free-running");
+    CHECKEQ(E->fm_index, 6666, "...and its other fields kept");
+
     /* power cycle: the autosave brings back patch and page; a torn autosave keeps the old one */
     fresh();
     E->fm_index = 4242;

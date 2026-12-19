@@ -10,6 +10,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 #define EASEL_MQ 64u
 static volatile uint32_t mi_w = 0, mi_r = 0;
 static volatile uint8_t  midi_in_overflow = 0;

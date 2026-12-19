@@ -9,6 +9,8 @@
  */
 #include "easel_common.h"
 
+#define __attribute__(x)   /* the sources' .pool sections: no Mach-O section names */
+
 /* the ring, as usb.c declares it (target: same TU via the easel_main build) */
 #define EASEL_MQ 64u
 static volatile uint32_t mi_w = 0, mi_r = 0;

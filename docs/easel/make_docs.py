@@ -37,6 +37,7 @@ def quickref(out):
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE (2 clicks)", "-"],
         ["5 SCOPE", "CHANNEL", "TIME", "TIMBRE", "FM", "LPG1", "LPG2"],
         ["6 SYS", "row", "value", "-", "-", "-", "-"],
+        ["7 DELAY", "DELAY", "FB", "MIX", "SYNC", "DIV", "DAMP"],
     ], [1.6, 1.6, 1.6, 1.6, 1.6, 2.2, 1.6], size=7.5)
     d.h2("Buttons")
     d.table([

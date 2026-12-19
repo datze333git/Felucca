@@ -164,8 +164,8 @@ static void test_splash_pixels(void)
 
 static void test_pages_render(void)
 {
-    static const char *const NAMES[10] = { "x", "p1_208c", "p2_env", "p3_seq", "p4_patch",
-                                           "p5_scope", "p6_sys", "m_load", "m_save", "m_cal" };
+    static const char *const NAMES[11] = { "x", "p1_208c", "p2_env", "p3_seq", "p4_patch",
+                                           "p5_scope", "p6_sys", "p7_delay", "m_load", "m_save", "m_cal" };
     uint32_t p, edit;
     fresh();
     ui.page = EASEL_UI_PAGE_208C;

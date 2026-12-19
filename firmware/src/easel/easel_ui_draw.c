@@ -168,7 +168,7 @@ static void ed_page_208c(const easel_ui_state_t *ui, const easel_engine_state_t 
 {
     static const char *const LM[3] = { "LPF", "VCA", "COMBO" };
     char b[16] = "";
-    ed_title(ui->edit ? "208C EDIT" : "208C", "1/6");
+    ed_title(ui->edit ? "208C EDIT" : "208C", "1/7");
     ed_knob_page(ui, eng);
     ed_cat(b, LM[eng->lpg.ch[0].mode % 3u]);
     ed_cat(b, " ");
@@ -178,7 +178,7 @@ static void ed_page_208c(const easel_ui_state_t *ui, const easel_engine_state_t 
 
 static void ed_page_env(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
 {
-    ed_title(ui->edit ? "ENV PUL RND EDIT" : "ENV PUL RND", "2/6");
+    ed_title(ui->edit ? "ENV PUL RND EDIT" : "ENV PUL RND", "2/7");
     ed_knob_page(ui, eng);
     cv_text(4, 224, &AF_S, eng->pulser.running ? "PULSER RUN" : "PULSER STOP", EB_DIM);
 }
@@ -187,7 +187,7 @@ static void ed_page_seq(const easel_ui_state_t *ui, const easel_engine_state_t *
 {
     char b[24];
     uint32_t s;
-    ed_title(ui->edit ? "SEQ KB ARP EDIT" : "SEQ KB ARP", "3/6");
+    ed_title(ui->edit ? "SEQ KB ARP EDIT" : "SEQ KB ARP", "3/7");
     if (ui->edit) {
         ed_knob_page(ui, eng);
     } else {                                        /* step sliders; SEL = count, ALG + K1..K4 = steps 5, 1..4 */
@@ -255,7 +255,7 @@ static void matrix11(const easel_ui_state_t *ui, const easel_engine_state_t *eng
 static void ed_page_patch(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
 {
     char b[24] = "";
-    ed_title("PATCH", "4/6");
+    ed_title("PATCH", "4/7");
     matrix11(ui, eng);
     ed_cat(b, easel_src_n[ui->cursor_src]);
     ed_cat(b, " > ");
@@ -271,13 +271,13 @@ static void ed_page_scope(const easel_ui_state_t *ui, const easel_engine_state_t
     uint32_t i;
     int32_t x0 = 12, y0 = 112, step, vz;
     if (ui->edit) {                                 /* second layer: the tweaks + the scope zoom */
-        ed_title("SCOPE EDIT", "5/6");
+        ed_title("SCOPE EDIT", "5/7");
         ed_knob_page(ui, eng);
         return;
     }
     step = 1 + (int32_t)ui->scope_tb;
     vz = VZQ[ui->scope_vz & 3u];
-    ed_title("SCOPE", "5/6");
+    ed_title("SCOPE", "5/7");
     cv_frame(x0, 28, 216, 170, EB_DIM);
     cv_line(x0, y0, x0 + 215, y0, EB_DIM);
     for (i = 1; i < 128u; i++) {
@@ -294,7 +294,7 @@ static void ed_page_sys(const easel_ui_state_t *ui, const easel_engine_state_t *
     static const char *const ACT[3] = { "LOAD", "SAVE", "CALIBRATE" };
     uint32_t r;
     char b[24];
-    ed_title("SYS", "6/6");
+    ed_title("SYS", "6/7");
     for (r = 0; r < EASEL_SYS_ROWS; r++) {
         int32_t y = 26 + (int32_t)r * 16, sel = r == ui->sys_row;
         uint8_t id = easel_ui_sys_row_id((uint8_t)r);
@@ -310,6 +310,12 @@ static void ed_page_sys(const easel_ui_state_t *ui, const easel_engine_state_t *
             cv_text(236 - text_w(&AF_S, b), y, &AF_S, b, EB_INK);
         }
     }
+}
+
+static void ed_page_delay(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
+{
+    ed_title("DELAY", "7/7");
+    ed_knob_page(ui, eng);
 }
 
 static void ed_slots(const easel_ui_state_t *ui, uint32_t save)
@@ -362,6 +368,7 @@ static void ed_page(const easel_ui_state_t *ui, const easel_engine_state_t *eng)
     case EASEL_UI_PAGE_PATCH:    ed_page_patch(ui, eng); break;
     case EASEL_UI_PAGE_SCOPE:    ed_page_scope(ui, eng); break;
     case EASEL_UI_PAGE_SYS:      ed_page_sys(ui, eng); break;
+    case EASEL_UI_PAGE_DELAY:    ed_page_delay(ui, eng); break;
     case EASEL_UI_MODAL_LOAD:    ed_slots(ui, 0); break;
     case EASEL_UI_MODAL_SAVE:    ed_slots(ui, 1); break;
     case EASEL_UI_MODAL_CAL:     ed_cal(eng); break;

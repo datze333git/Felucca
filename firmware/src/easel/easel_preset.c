@@ -8,13 +8,14 @@
 #include "easel_preset.h"
 
 #define P_MAGIC 0x4541534Cu               /* 'EASL' */
-#define P_VERSION 8u                      /* v8: osc_wave; v7: wf_offset; v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8 */
+#define P_VERSION 9u                      /* v9: the delay; v8: osc_wave; v7: wf_offset; v6: spring_predly; v5: spring_damp; v4: mod_pitch_q8 */
 #define P_VERSION_V2 2u
 #define P_VERSION_V4 4u                   /* mod_pitch_q8 (key-tracked mod osc) */
 #define P_VERSION_V5 5u                   /* spring_damp */
 #define P_VERSION_V6 6u                   /* spring_predly */
 #define P_VERSION_V7 7u                   /* wf_offset */
 #define P_VERSION_V8 8u                   /* osc_wave */
+#define P_VERSION_V9 9u                   /* the delay block */
 #define P_VERSION_V1 1u
 
 typedef struct {
@@ -62,8 +63,10 @@ typedef struct {
  * loads, and only its pre-delay falls back to the default. v7 appends
  * wf_offset and v8 appends osc_wave: a v5/v6 record (P_LEN_V6 bytes) or a
  * v7 record (P_LEN_V7 bytes) still validates and loads, with only the fields
- * appended after it at their defaults. Every field below is applied against
- * the version that introduced it (P_VERSION_V4..V8), never against
+ * appended after it at their defaults. v9 appends the six delay controls as
+ * one int32 block: a v8 record (P_LEN_V8 bytes) still validates and loads
+ * with the delay at its defaults (off). Every field below is applied against
+ * the version that introduced it (P_VERSION_V4..V9), never against
  * P_VERSION, so a later version bump cannot change an older record's load. */
 typedef struct {
     easel_preset_v1_t b;
@@ -75,12 +78,17 @@ typedef struct {
     uint16_t spring_predly;               /* v6: spring pre-delay in samples (v2..v5: the reserved 2 bytes) */
     int32_t wf_offset;                    /* v7: wavefolder fold bias (v2..v6: absent) */
     int32_t osc_wave;                     /* v8: principal osc wave 0 tri / 1 sine / 2 square (v2..v7: absent) */
+    /* v9: the delay (all int32, one block: no padding, so a v8 record's
+     * length is exactly sizeof - P_DELAY_BLOCK) */
+    int32_t delay_time_ms, delay_feedback, delay_mix, delay_damp, delay_sync_mode, delay_div;
 } easel_preset_t;
 
-/* the length older records were written with: everything before the tails v7
- * and v8 appended (each field is last of its version, so its offset is
+/* the length older records were written with: everything before the tails v7,
+ * v8 and v9 appended (each field is last of its version, so its offset is
  * exactly the length records of the previous version were written with) */
-#define P_LEN_V7 ((uint32_t)(sizeof(easel_preset_t) - sizeof(((easel_preset_t *)0)->osc_wave)))
+#define P_DELAY_BLOCK (6u * sizeof(int32_t))              /* the v9 tail: no padding */
+#define P_LEN_V8 ((uint32_t)(sizeof(easel_preset_t) - P_DELAY_BLOCK))
+#define P_LEN_V7 ((uint32_t)(P_LEN_V8 - sizeof(((easel_preset_t *)0)->osc_wave)))
 #define P_LEN_V6 ((uint32_t)(P_LEN_V7 - sizeof(((easel_preset_t *)0)->wf_offset)))
 
 #if __STDC_VERSION__ >= 201112L
@@ -116,6 +124,12 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     q->symmetry = eng->symmetry;
     q->wf_offset = eng->wf.offset;
     q->osc_wave = eng->osc.wave;
+    q->delay_time_ms = eng->delay_time_ms;
+    q->delay_feedback = eng->delay_feedback_q15;
+    q->delay_mix = eng->delay_mix_q15;
+    q->delay_damp = eng->delay_lp_q15;
+    q->delay_sync_mode = eng->delay_sync_mode;
+    q->delay_div = eng->delay_div;
     q->morph = eng->morph;
     q->inv_amt = eng->inv_amt;
     q->inv_b = eng->inv.g2;
@@ -180,7 +194,7 @@ static void p_pack(easel_preset_t *q, const easel_engine_state_t *eng, uint8_t p
     p->crc = p_crc16((const uint8_t *)q + 8u, (uint32_t)(sizeof *q - 8u));
 }
 
-/* a v2..v8 record: the whole struct, or an older record without the tail a
+/* a v2..v9 record: the whole struct, or an older record without the tail a
  * later version appended (the CRC covers the length it was written with) */
 static int p_ok(const easel_preset_t *q, uint32_t len)
 {
@@ -188,7 +202,7 @@ static int p_ok(const easel_preset_t *q, uint32_t len)
     if (p->magic != P_MAGIC)
         return 0;
     if (p->version >= P_VERSION_V2 && p->version <= P_VERSION &&
-        (len == sizeof *q || len == P_LEN_V7 || len == P_LEN_V6))
+        (len == sizeof *q || len == P_LEN_V8 || len == P_LEN_V7 || len == P_LEN_V6))
         return p->crc == p_crc16((const uint8_t *)q + 8u, len - 8u);
     if (p->version == P_VERSION_V1 && len >= sizeof *p)
         return p->crc == p_crc16((const uint8_t *)p + 8u, (uint32_t)(sizeof *p - 8u));
@@ -208,6 +222,12 @@ static void p_defaults(easel_preset_t *q)
     q->spring_predly = EASEL_SPRING_PREDLY_DEF;
     q->wf_offset = 0;                   /* v7: no fold bias */
     q->osc_wave = 0;                    /* v8: triangle */
+    q->delay_time_ms = 250;             /* v9: the delay, off by default */
+    q->delay_feedback = 0;
+    q->delay_mix = 0;
+    q->delay_damp = 32767;
+    q->delay_sync_mode = 0;
+    q->delay_div = 2;                   /* clock sync: 1/1 */
     q->arp_oct = 1;
     q->arp_gate = 50;
     q->arp_div = 1;
@@ -271,6 +291,19 @@ static void p_unpack(easel_engine_state_t *eng, const easel_preset_t *q, uint8_t
     eng->symmetry = q->symmetry;
     easel_wavefolder_set_offset(&eng->wf, q->b.version >= P_VERSION_V7 ? q->wf_offset : 0);
     easel_osc_set_wave(&eng->osc, q->b.version >= P_VERSION_V8 ? (uint8_t)q->osc_wave : 0u);
+    if (q->b.version >= P_VERSION_V9) { /* the delay; older records get defaults (off) */
+        easel_engine_delay_set_time_ms(q->delay_time_ms);
+        easel_engine_delay_set_feedback(q->delay_feedback);
+        easel_engine_delay_set_mix(q->delay_mix);
+        easel_engine_delay_set_damp(q->delay_damp);
+        easel_engine_delay_set_sync(q->delay_sync_mode ? 1u : 0u, (uint8_t)q->delay_div);
+    } else {
+        easel_engine_delay_set_time_ms(250);
+        easel_engine_delay_set_feedback(0);
+        easel_engine_delay_set_mix(0);
+        easel_engine_delay_set_damp(32767);
+        easel_engine_delay_set_sync(0, 2);
+    }
     eng->morph = q->morph;
     easel_engine_inv_set(q->inv_amt);
     easel_inverter_set(&eng->inv, eng->inv.g1, q->inv_b);

@@ -39,6 +39,8 @@ static const char *const N_VZOOM[4] = { "1.0X", "1.5X", "2.0X", "2.5X" };
 static const char *const N_ONOFF[2] = { "OFF", "ON" };
 static const char *const N_CLKDIV[8] = { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/32" };
 static const char *const N_OSCWAVE[3] = { "TRI", "SINE", "SQUARE" };
+static const char *const N_SYNC[2] = { "OFF", "CLK" };
+static const char *const N_DIV[6] = { "1/4", "1/2", "1/1", "2/1", "4/1", "8/1" };
 
 #define CT(id, fmt, fl, nm, mn, mx, st, nms) { id, fmt, fl, nm, mn, mx, st, nms }
 #define AC EASEL_CTL_ACCEL
@@ -95,7 +97,13 @@ static const easel_ctl_t ctl_tab[P_COUNT] = {
     CT(P_SPR_MIX,    EASEL_FMT_PCT,    AC, "SPRING", 0, 32767, 512, 0),
     CT(P_SPR_DEC,    EASEL_FMT_PCT,    AC, "SPR DEC", 0, 32767, 512, 0),
     CT(P_SPR_DAMP,   EASEL_FMT_PCT,    AC, "SPR DMP", 0, 32767, 512, 0),
-    CT(P_SPR_PREDLY, EASEL_FMT_MS,     AC, "SPR PDY", 0, 2048, 16, 0),
+    CT(P_SPR_PREDLY, EASEL_FMT_MS,     AC, "SPR PDY", 0, 1024, 16, 0),
+    CT(P_DELAY_TIME,     EASEL_FMT_MS,   AC, "DELAY", 1, 500, 5, 0),
+    CT(P_DELAY_FEEDBACK, EASEL_FMT_PCT,  AC, "FB", 0, 32767, 512, 0),
+    CT(P_DELAY_MIX,      EASEL_FMT_PCT,  AC, "MIX", 0, 32767, 512, 0),
+    CT(P_DELAY_SYNC,     EASEL_FMT_NAME, 0,  "SYNC", 0, 1, 1, N_SYNC),
+    CT(P_DELAY_DIV,      EASEL_FMT_NAME, 0,  "DIV", 0, 5, 1, N_DIV),
+    CT(P_DELAY_DAMP,     EASEL_FMT_PCT,  AC, "DAMP", 0, 32767, 512, 0),
 };
 
 const easel_ctl_t *easel_ui_ctl(uint8_t id)
@@ -107,7 +115,7 @@ const easel_ctl_t *easel_ui_ctl(uint8_t id)
  * (PRESETS changes the page; GLO + SELECT trims the master.) The ENV edit
  * layer's ALGO slot is P_OSC_WAVE; P_CLK_SRC it replaced stays on the SYS
  * page, so every parameter remains reachable. */
-static const uint8_t page_map[4][2][6] = {
+static const uint8_t page_map[5][2][6] = {
     /* 208C  */ { { P_OSC_COARSE, P_TIMBRE, P_FM, P_MORPH, P_LPG1_LVL, P_LPG2_LVL },
                   { P_OSC_FINE, P_WF_OFFSET, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT } },
     /* ENV   */ { { P_ENV_ATT, P_ENV_DEC, P_PUL_RATE, P_RND_RATE, P_INV_AMT, P_RND_LEVEL },
@@ -116,6 +124,8 @@ static const uint8_t page_map[4][2][6] = {
                   { P_SEQ_MODE, P_PORTA, P_PRESS, P_ARP_MODE, P_ARP_OCT, P_ARP_GATE } },
     /* PATCH */ { { P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG, P_NONE },
                   { P_PB_SRC, P_PB_DST, P_PB_AMT, P_PB_FINE, P_PB_TOG, P_NONE } },
+    /* DELAY */ { { P_DELAY_TIME, P_DELAY_FEEDBACK, P_DELAY_MIX, P_DELAY_SYNC, P_DELAY_DIV, P_DELAY_DAMP },
+                  { P_NONE, P_NONE, P_NONE, P_NONE, P_NONE, P_NONE } },
 };
 
 static const uint8_t sys_rows[EASEL_SYS_ROWS] = {
@@ -139,6 +149,8 @@ uint8_t easel_ui_page_param(uint8_t page, uint8_t edit, uint8_t slot)
         };
         return sc[edit ? 1 : 0][slot];
     }
+    if (page == EASEL_UI_PAGE_DELAY)                 /* the DELAY page: the fifth knob page */
+        return page_map[4][edit ? 1 : 0][slot];
     if (page < EASEL_UI_PAGE_208C || page > EASEL_UI_PAGE_PATCH)
         return P_NONE;
     return page_map[page - EASEL_UI_PAGE_208C][edit ? 1 : 0][slot];
@@ -192,7 +204,8 @@ void easel_ui_param_text(char *d, const easel_ui_state_t *ui, const easel_engine
         eu_str(eu_num(d, v), "C");
         break;
     case EASEL_FMT_MS:
-        a = id == P_PUL_RATE ? v : id == P_SPR_PREDLY ? (v * 1000) / 44100 : eu_q15_ms(v);
+        a = id == P_PUL_RATE ? v : id == P_SPR_PREDLY ? (v * 1000) / 44100 :
+            id == P_DELAY_TIME ? v : eu_q15_ms(v);
         if (a >= 1000) {
             d = eu_num(d, a / 1000);
             *d++ = '.';
@@ -280,6 +293,12 @@ int32_t easel_ui_param_get(const easel_ui_state_t *ui, const easel_engine_state_
     case P_SPR_DEC:    return eng->spring.decay;
     case P_SPR_DAMP:   return eng->spring.damp;
     case P_SPR_PREDLY: return (int32_t)eng->spring.prdly;
+    case P_DELAY_TIME:     return eng->delay_time_ms;
+    case P_DELAY_FEEDBACK: return eng->delay_feedback_q15;
+    case P_DELAY_MIX:      return eng->delay_mix_q15;
+    case P_DELAY_SYNC:     return eng->delay_sync_mode;
+    case P_DELAY_DIV:      return eng->delay_div;
+    case P_DELAY_DAMP:     return eng->delay_lp_q15;
     default:           return 0;
     }
 }
@@ -359,6 +378,12 @@ static void param_set(easel_ui_state_t *ui, easel_engine_state_t *eng, uint8_t i
     case P_SPR_DEC:    easel_fx_spring_set(&eng->spring, v, eng->spring.mix); break;
     case P_SPR_DAMP:   easel_fx_spring_set_damp(&eng->spring, v); break;
     case P_SPR_PREDLY: easel_fx_spring_set_predly(&eng->spring, v); break;
+    case P_DELAY_TIME:     easel_engine_delay_set_time_ms(v); break;
+    case P_DELAY_FEEDBACK: easel_engine_delay_set_feedback(v); break;
+    case P_DELAY_MIX:      easel_engine_delay_set_mix(v); break;
+    case P_DELAY_SYNC:     easel_engine_delay_set_sync((uint8_t)v, eng->delay_div); break;
+    case P_DELAY_DIV:      easel_engine_delay_set_sync(eng->delay_sync_mode, (uint8_t)v); break;
+    case P_DELAY_DAMP:     easel_engine_delay_set_damp(v); break;
     default:           break;
     }
 }

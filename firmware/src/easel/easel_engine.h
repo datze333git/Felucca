@@ -13,7 +13,7 @@
  *   Mod Osc     -----------------------> LPG 2 ---->
  *   5-step Seq / Env / Random / Pulser -> control sources
  *   Inverter / attenuverter -> virtual patch destinations
- *   Mixer -> Spring Reverb -> Limiter -> FM1 I2S
+ *   Mixer -> Delay -> Spring Reverb -> Limiter -> FM1 I2S
  *
  * All modules are fixed-point Q15/Q24/Q32, block-rate (CTL) processing.
  * No dynamic allocation, no blocking I/O in audio callbacks.
@@ -24,6 +24,7 @@
 #include <stdint.h>
 #include "easel_types.h"
 #include "easel_modules.h"
+#include "easel_fx_delay.h"
 
 /* --- Engine configuration --- */
 typedef struct {
@@ -65,6 +66,7 @@ typedef struct {
     easel_inverter_state_t inv;
     easel_patchbay_state_t pb;
     easel_fx_spring_state_t spring;
+    easel_fx_delay_state_t delay;
 
     /* patch sources / destinations (control-rate, computed per block) */
     int32_t src[EASEL_PATCH_SRC_COUNT];
@@ -119,6 +121,14 @@ typedef struct {
     int32_t  fm_att;                /* Q15 FM attenuverter */
     int32_t  am_depth;              /* Q15 AM depth */
     int32_t  wf_drive;              /* Q15 wavefolder drive */
+    /* delay: the working controls (the UI / presets write them, the
+     * easel_engine_delay_set_* functions apply them) */
+    int32_t  delay_time_ms;         /* free-running time 1..500 ms */
+    int32_t  delay_feedback_q15;    /* feedback 0..32767 */
+    int32_t  delay_mix_q15;         /* wet 0..32767 (0 = the effect bypasses) */
+    int32_t  delay_lp_q15;          /* feedback damp: 0 dark .. 32767 bright */
+    uint8_t  delay_sync_mode;       /* 0 = ms, 1 = clock-synced */
+    uint8_t  delay_div;             /* clock division 0..5: 1/4 .. 8/1 */
 } easel_engine_state_t;
 
 /* --- Function prototypes --- */
@@ -163,5 +173,12 @@ extern void easel_engine_porta_set(int32_t glide_q15);
 extern void easel_engine_pulser_ctl(uint8_t run, int32_t rate_ms, uint8_t sync);
 extern void easel_engine_master_set(int32_t level_q15);
 extern void easel_engine_freqbase_set(int32_t q8);
+
+/* --- delay (the DELAY page; the delay sits before the spring) --- */
+extern void easel_engine_delay_set_time_ms(int32_t ms);
+extern void easel_engine_delay_set_feedback(int32_t q15);
+extern void easel_engine_delay_set_mix(int32_t q15);
+extern void easel_engine_delay_set_damp(int32_t q15);
+extern void easel_engine_delay_set_sync(uint8_t mode, uint8_t div);
 
 #endif /* EASEL_ENGINE_H */
