@@ -34,8 +34,8 @@ def build(d):
 
     d.h1("11. Installing and going back")
     d.bullets([
-        "Check the file: shasum -a 256 easel-1.0.0-rc10.fwsc must print "
-        "be634e6ecb7fc91085fb6361e918eadbbb954902e220e29a83e7c3b27d90313b.",
+        "Check the file: shasum -a 256 easel-1.0.0-rc11.fwsc must print "
+        "d7e0438d07512d8b1dcf5b5e63c0df1db5f6b03763a6e5b92083ee6812cbc450.",
         "Install with the normal Felucca / M-VAVE web installer or the command-line installer. This document "
         "does not install anything.",
         "To go back, install felucca-1.8.2.fwsc (Felucca) or an earlier Easel candidate (easel-1.0.0.fwsc or any "
@@ -45,7 +45,7 @@ def build(d):
 
     d.h1("12. Safety and honest limits")
     d.bullets([
-        "RC10 is untested on hardware. Test with low volume and headphones, and follow HARDWARE_VALIDATION.md.",
+        "RC11 is untested on hardware. Test with low volume and headphones, and follow HARDWARE_VALIDATION.md.",
         "Back up first (section 8). Do not erase flash by hand.",
         "After the last key the output can stay open for up to about 10 seconds while a long decay rings out, at "
         "very low level, and then closes by itself.",

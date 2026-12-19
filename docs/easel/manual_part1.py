@@ -2,10 +2,10 @@
 
 
 def build(d):
-    d.title_block("Datzes Easal V1.0 RC10 - User Manual",
+    d.title_block("Datzes Easal V1.0 RC11 - User Manual",
                   "Buchla Music Easel style synthesizer (208C voice + 218e touch keyboard) for the M-VAVE FM-1\n"
-                  "Firmware package easel-1.0.0-rc10.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
-                  "SHA-256 be634e6ecb7fc91085fb6361e918eadbbb954902e220e29a83e7c3b27d90313b")
+                  "Firmware package easel-1.0.0-rc11.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
+                  "SHA-256 d7e0438d07512d8b1dcf5b5e63c0df1db5f6b03763a6e5b92083ee6812cbc450")
     d.note("This is a release CANDIDATE. It has been tested on the computer (28 Easel test steps, 0 failures) but has "
            "NOT yet been run on a real FM-1. Read section 12 (safety) before installing, and do the checks in "
            "HARDWARE_VALIDATION.md.", "STATUS")

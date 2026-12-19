@@ -16,6 +16,7 @@ def build(d):
         ["3 + EDIT", "SEQMODE", "PORTA", "PRESS", "ARP", "OCTAVES", "GATE"],
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE", "-"],
         ["5 SCOPE", "CHANNEL", "TIME", "TIMBRE", "FM", "LPG1", "LPG2"],
+        ["5 + EDIT", "-", "VZOOM", "-", "-", "-", "-"],
         ["7 DELAY", "DELAY", "FB", "MIX", "SYNC", "DIV", "DAMP"],
     ], [2.2, 2, 2, 2, 2, 2, 2], size=8)
     d.h2("Page 1 - 208C: oscillators, wavefolder, LPGs")

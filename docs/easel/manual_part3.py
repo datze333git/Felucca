@@ -29,9 +29,9 @@ def build(d):
            "50 %. They are why the unit plays by itself at power-on.")
     d.h2("Page 5 - SCOPE")
     d.p("A rolling oscilloscope of the output. SELECT chooses LEFT, RIGHT or FOLD; ALGORITHM the time base "
-        "(1X to 8X). KNOB 1-4 still edit TIMBRE, FM, LPG1 and LPG2 so you can see the effect. The edit layer "
-        "(EDIT held) adds the scope zoom (VZOOM, 1.0X to 2.5X, default 2.5X) plus FINE, MODFREQ, MODDEST, "
-        "CUT1 and CUT2.")
+        "(1X to 8X). KNOB 1-4 still edit TIMBRE, FM, LPG1 and LPG2 so you can see the effect. The edit "
+        "layer (EDIT held) holds only the scope zoom (VZOOM, 1.0X to 2.5X, default 2.5X); FINE, MODFREQ, "
+        "MODDEST, CUT1 and CUT2 stay on the page 1 edit layer.")
     d.h2("Page 6 - SYS")
     d.p("SELECT moves the row, ALGORITHM changes its value, PLAY runs an action row.")
     d.table([

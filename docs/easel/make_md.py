@@ -12,19 +12,19 @@ import mdgen                       # noqa: E402
 import manual_part1, manual_part2, manual_part3, manual_part4, manual_part5   # noqa: E402
 import quickref_content            # noqa: E402
 
-SHA = "be634e6ecb7fc91085fb6361e918eadbbb954902e220e29a83e7c3b27d90313b"
-SUB = "Easal V1.0 RC10  |  easel-1.0.0-rc10.fwsc  |  sha256 " + SHA[:12] + "..."
+SHA = "d7e0438d07512d8b1dcf5b5e63c0df1db5f6b03763a6e5b92083ee6812cbc450"
+SUB = "Easal V1.0 RC11  |  easel-1.0.0-rc11.fwsc  |  sha256 " + SHA[:12] + "..."
 
 
 def manual(out):
-    d = mdgen.Doc("Datzes Easal V1.0 RC10 - Manual", SUB)
+    d = mdgen.Doc("Datzes Easal V1.0 RC11 - Manual", SUB)
     for part in (manual_part1, manual_part2, manual_part3, manual_part4, manual_part5):
         part.build(d)
     d.output(out)
 
 
 def quickref(out):
-    d = mdgen.Doc("Datzes Easal V1.0 RC10 - Quick Reference", SUB)
+    d = mdgen.Doc("Datzes Easal V1.0 RC11 - Quick Reference", SUB)
     quickref_content.build(d)
     d.output(out)
 

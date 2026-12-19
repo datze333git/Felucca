@@ -3,7 +3,7 @@
 
 
 def build(d):
-    d.title_block("Easal V1.0 RC10 - Quick Reference",
+    d.title_block("Easal V1.0 RC11 - Quick Reference",
                   "Buchla Easel style synth on the M-VAVE FM-1. Release candidate, not yet tested on hardware: low volume first.")
     d.h2("Pages (PRESETS encoder, one per click, no wrap; HOME = page 1)")
     d.table([
@@ -16,6 +16,7 @@ def build(d):
         ["3 + EDIT", "SEQMODE", "PORTA", "PRESS", "ARP", "OCTAVES", "GATE"],
         ["4 PATCH", "SOURCE", "DEST", "AMOUNT", "FINE", "CABLE (2 clicks)", "-"],
         ["5 SCOPE", "CHANNEL", "TIME", "TIMBRE", "FM", "LPG1", "LPG2"],
+        ["5 + EDIT", "-", "VZOOM", "-", "-", "-", "-"],
         ["6 SYS", "row", "value", "-", "-", "-", "-"],
         ["7 DELAY", "DELAY", "FB", "MIX", "SYNC", "DIV", "DAMP"],
     ], [1.6, 1.6, 1.6, 1.6, 1.6, 2.2, 1.6], size=7.5)
@@ -65,5 +66,5 @@ def build(d):
         ["No sound", "MASTER pot; FX/SCL modes; PLAY running or press a key / ENV"],
         ["Plays by itself", "Default patch: PLAY and SEQ stop it"],
         ["Stuck note", "CC 123, or play it again. USB pull releases USB notes; a DIN pull does not"],
-        ["Frozen", "Power-cycle. OCT- + OCT+ for 5 s = loader (UBOOT). Go back with felucca-1.8.2.fwsc / easel-1.0.0-rc10.fwsc"],
+        ["Frozen", "Power-cycle. OCT- + OCT+ for 5 s = loader (UBOOT). Go back with felucca-1.8.2.fwsc / easel-1.0.0-rc11.fwsc"],
     ], [1.5, 8], header=False, size=7.5)
