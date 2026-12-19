@@ -1,4 +1,4 @@
-"""Manual, part 3: patchbay, SCOPE, SYS, keyboard, sequencer. ASCII only."""
+"""Manual, part 3: patchbay, SCOPE, SYS, DELAY, keyboard, sequencer. ASCII only."""
 
 
 def build(d):
@@ -25,11 +25,13 @@ def build(d):
         "stray click does nothing: turn right to connect (at the last amount, or full if there was none), turn left to cut.",
         "Page 4 reads the same with or without EDIT.",
     ])
-    d.note("Default patch cables: SEP -> L1S 75 %, ENV -> L1C 75 %, RSM -> FM 12 %, PRE -> FLD 50 %. They are "
-           "why the unit plays by itself at power-on.")
+    d.note("Default patch cables: SEP -> L1S 75 %, ENV -> L1C 75 %, ENV -> L2C 75 %, RSM -> FM 12 %, PRE -> FLD "
+           "50 %. They are why the unit plays by itself at power-on.")
     d.h2("Page 5 - SCOPE")
     d.p("A rolling oscilloscope of the output. SELECT chooses LEFT, RIGHT or FOLD; ALGORITHM the time base "
-        "(1X to 8X). KNOB 1-4 still edit TIMBRE, FM, LPG1 and LPG2 so you can see the effect.")
+        "(1X to 8X). KNOB 1-4 still edit TIMBRE, FM, LPG1 and LPG2 so you can see the effect. The edit layer "
+        "(EDIT held) adds the scope zoom (VZOOM, 1.0X to 2.5X, default 2.5X) plus FINE, MODFREQ, MODDEST, "
+        "CUT1 and CUT2.")
     d.h2("Page 6 - SYS")
     d.p("SELECT moves the row, ALGORITHM changes its value, PLAY runs an action row.")
     d.table([
@@ -38,8 +40,9 @@ def build(d):
         ["LOAD / SAVE", "PLAY loads / saves the slot"],
         ["AUTOSAVE", "ON: the working patch is saved to slot 32 after 5 s of idle (default ON)"],
         ["MIDI CH", "OMNI or channel 1 to 16 (default 1)"],
-        ["CLOCK / CLK DIV", "clock source and MIDI clock division"],
-        ["SPRING / SPR DMP", "spring reverb mix and damping"],
+        ["CLOCK / CLK DIV", "clock source (INT, MIDI, EXT) and the MIDI clock division 1/1 to 1/32"],
+        ["SPRING / SPR DEC / SPR DMP", "spring reverb: mix, room size (decay) and damping"],
+        ["SPR PDY", "spring pre-delay, 0 to 1024 samples (about 23 ms)"],
         ["CALIBRATE", "PLAY opens the calibration screen"],
     ], [3, 8], size=8)
     d.h2("Page 7 - DELAY: the echo, before the spring")

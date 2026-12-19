@@ -1,4 +1,4 @@
-"""Manual, part 2: the six pages and the patchbay. ASCII only."""
+"""Manual, part 2: the seven pages and the patchbay. ASCII only."""
 
 
 def build(d):
@@ -36,6 +36,8 @@ def build(d):
         "1/1 to 1/32 (triplets included); the clock source (INT, MIDI, EXT) is on the SYS page, REC toggles INT/MIDI.",
         "RNDRATE (1 to 16) and RNDLVL: speed and level of the random source. RNDMODE: STEPPED (sample and hold) or SMOOTH.",
         "SYMM: wavefolder symmetry, skews the fold rails (edit layer, -100 to +100 %).",
+        "OSCWAVE: the principal oscillator's wave: TRI, SINE or SQUARE (edit layer). The clock source selection "
+        "stays on the SYS page.",
         "INVERT / INVOFS: the two input gains of the inverter, -100 to +100 % (negative inverts): INVERT scales "
         "the envelope, INVOFS the sequencer voltage; their sum is published as the patch source INV (page 4). "
         "With no INV cable, or while the envelope is idle and the sequencer stopped, they change nothing audible.",

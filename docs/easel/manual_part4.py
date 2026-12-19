@@ -19,7 +19,7 @@ def build(d):
         ["Program change 0-31", "loads preset slot 1-32 (31 = slot 32, the autosave)"],
         ["Channel pressure", "keyboard pressure (source PRE)"],
         ["Start / Continue / Stop", "only when the clock source is MIDI (REC lit): Start restarts at step 1, Stop halts, Continue resumes"],
-        ["Clock (24 per quarter)", "drives the Pulser when the clock source is MIDI; CLK DIV sets 1/4, 1/8, 1/16 or 1/32 per step"],
+        ["Clock (24 per quarter)", "drives the Pulser when the clock source is MIDI; CLK DIV picks the step 1/1 to 1/32 (triplets included)"],
     ], [3, 8], size=8)
     d.h2("Notes that cannot get stuck")
     d.bullets([
@@ -43,8 +43,9 @@ def build(d):
         "('RESTORED SLOT 32').",
         "A preset holds the whole patch: oscillator, wavefolder, envelope, both LPGs, mod oscillator, sequencer, "
         "arpeggiator, Pulser, patchbay, spring, MIDI channel, clock source and the page.",
-        "Presets saved by the older Easel firmware (version 1) load and keep their sound; new controls take "
-        "defaults. Presets saved by this firmware cannot be read by firmware older than V1.",
+        "Presets saved by older Easel firmware (versions 1 to 8) load and keep their sound; controls that "
+        "firmware did not have (like the delay) take their defaults. Presets saved by this firmware (version 9) "
+        "cannot be read by older Easel firmware.",
     ])
     d.note("Presets are stored in flash at 0xA0000-0xDFFFF. That area is where Felucca keeps user samples and "
            "preset banks. Saving a preset (and the autosave) on the Easal firmware OVERWRITES that area on the same "

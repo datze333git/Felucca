@@ -2,10 +2,10 @@
 
 
 def build(d):
-    d.title_block("Datzes Easal V1.0 RC2 - User Manual",
+    d.title_block("Datzes Easal V1.0 RC9 - User Manual",
                   "Buchla Music Easel style synthesizer (208C voice + 218e touch keyboard) for the M-VAVE FM-1\n"
-                  "Firmware package easel-1.0.0-rc2.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
-                  "SHA-256 372f887e3c2cac2175de7bf6df88c13d944208f37d219f3a5e23aa0c4a58a344")
+                  "Firmware package easel-1.0.0-rc9.fwsc, identity FM-1_EASAL, built on Felucca 1.8.2.\n"
+                  "SHA-256 75894eb8d3e4b801f68b28c51918317a4ee48e439b3e45ff76ad2d06c9d0ee9e")
     d.note("This is a release CANDIDATE. It has been tested on the computer (28 Easel test steps, 0 failures) but has "
            "NOT yet been run on a real FM-1. Read section 12 (safety) before installing, and do the checks in "
            "HARDWARE_VALIDATION.md.", "STATUS")
@@ -14,7 +14,7 @@ def build(d):
     d.p("The Easal firmware replaces the Felucca sampler/synth on the FM-1 with a single Buchla-style voice: a complex "
         "oscillator with a wavefolder, a modulation oscillator, two low-pass gates (LPG), an envelope, a pulser "
         "(clock), a random source, a five-step sequencer, a touch keyboard with arpeggiator, a spring reverb and a "
-        "virtual patchbay of 11 sources by 11 destinations. It is monophonic. The OLED shows six pages; the seven "
+        "virtual patchbay of 11 sources by 11 destinations. It is monophonic. The OLED shows seven pages; the seven "
         "encoders, 14 buttons and 27 touch keys of the FM-1 are used as described below.")
     d.p("It is a different firmware, not an app: installing it replaces Felucca on the unit until you install "
         "Felucca again (the packages are kept, see section 11).")
@@ -41,7 +41,7 @@ def build(d):
         ["SELECT", "parameter 1 of the page", "GLO held + SELECT: master level trim. In the slot browser: slot +/-1. On page 6: row"],
         ["ALGORITHM", "parameter 2 of the page", "Slot browser: slot +/-4. On page 6: value of the row"],
         ["KNOB 1-4", "parameters 3 to 6", "Value knobs accelerate: a fast turn moves in larger steps"],
-        ["PRESETS", "page select 1..6", "No wrap. One page per click"],
+        ["PRESETS", "page select 1..7", "No wrap. One page per click"],
     ], [2, 4, 7])
     d.h2("3.2 Buttons")
     d.table([
@@ -69,6 +69,7 @@ def build(d):
         "The MASTER pot sets the output level (after the spring). GLO + SELECT trims it.",
     ])
     d.h2("3.4 LEDs")
-    d.p("The HOME / ENV / SEQ / SAVE LEDs show the page (HOME is also lit on page 4; PATCH adds a dim EDIT LED). ARP is "
-        "lit when the arpeggiator is on and breathes when latched. REC is lit with MIDI clock. PLAY blinks with every "
-        "clock pulse. On page 3 the key LEDs 1 to 5 show the sequencer steps. Held keys light up.")
+    d.p("The HOME / ENV / SEQ / SAVE LEDs show the page (HOME is also lit on page 4; PATCH adds a dim EDIT LED; SCOPE "
+        "dims HOME; DELAY lights no page LED). ARP is lit when the arpeggiator is on and breathes when latched. REC "
+        "is lit with MIDI clock. PLAY blinks with every clock pulse. On page 3 the key LEDs 1 to 5 show the "
+        "sequencer steps. Held keys light up.")

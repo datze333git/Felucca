@@ -14,6 +14,8 @@ def build(d):
         "in the patchbay (page 4).",
         "Pressure: connect PRE -> FLD (already there at 50 %) and press harder on a key.",
         "Arpeggio: hold a chord, press ARP, choose a mode on page 3 + EDIT, set GATE to 50 %.",
+        "Echo: page 7, raise MIX to about 40 % and FB to about 30 %, DAMP to taste. SYNC CLK with DIV 1/2 locks "
+        "the repeats to the Pulser (or to MIDI clock when the clock source is MIDI).",
     ])
 
     d.h1("10. Troubleshooting")
@@ -24,7 +26,7 @@ def build(d):
         ["It plays by itself", "That is the default patch: the Pulser and sequencer run. Press PLAY and SEQ to stop."],
         ["The sequencer does not move", "The Pulser is stopped (PLAY), or the clock source is MIDI with no clock arriving (REC)."],
         ["A knob does nothing", "Check the page and whether EDIT is held: each page has two sets of six parameters."],
-        ["Pages do not wrap", "By design: PRESETS stops at page 1 and page 6. HOME goes to page 1."],
+        ["Pages do not wrap", "By design: PRESETS stops at page 1 and page 7. HOME goes to page 1."],
         ["A USB note stays on", "It should be released when the cable is pulled. Send CC 123 or play the note "
                                 "again, and report it with the steps you took."],
         ["Frozen or odd", "Power-cycle. Two failed boots in a row enter the loader (UBOOT)."],
@@ -32,17 +34,18 @@ def build(d):
 
     d.h1("11. Installing and going back")
     d.bullets([
-        "Check the file: shasum -a 256 easel-1.0.0-rc2.fwsc must print "
-        "372f887e3c2cac2175de7bf6df88c13d944208f37d219f3a5e23aa0c4a58a344.",
+        "Check the file: shasum -a 256 easel-1.0.0-rc9.fwsc must print "
+        "75894eb8d3e4b801f68b28c51918317a4ee48e439b3e45ff76ad2d06c9d0ee9e.",
         "Install with the normal Felucca / M-VAVE web installer or the command-line installer. This document "
         "does not install anything.",
-        "To go back, install felucca-1.8.2.fwsc (Felucca) or easel-1.0.0.fwsc (the first Easel candidate) the same way.",
+        "To go back, install felucca-1.8.2.fwsc (Felucca) or an earlier Easel candidate (easel-1.0.0.fwsc or any "
+        "easel-1.0.0-rcX.fwsc) the same way.",
         "UBOOT (the update loader): hold OCT- and OCT+ for 5 seconds at power-on, or send SysEx F0 22 24 35 7D F7.",
     ])
 
     d.h1("12. Safety and honest limits")
     d.bullets([
-        "RC2 is untested on hardware. Test with low volume and headphones, and follow HARDWARE_VALIDATION.md.",
+        "RC9 is untested on hardware. Test with low volume and headphones, and follow HARDWARE_VALIDATION.md.",
         "Back up first (section 8). Do not erase flash by hand.",
         "After the last key the output can stay open for up to about 10 seconds while a long decay rings out, at "
         "very low level, and then closes by itself.",
