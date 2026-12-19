@@ -32,6 +32,14 @@ void easel_ui_input_analog(uint32_t col, uint32_t rowbit, uint32_t v, uint32_t d
 void easel_ui_input_probe(uint32_t col, uint32_t v, uint32_t pressed);
 #define FM1_INPUT_ANALOG(col, rowbit, v, driven) easel_ui_input_analog((col), (rowbit), (v), (driven))
 #define FM1_INPUT_PROBE(col, rowbit, v, pressed) easel_ui_input_probe((col), (v), (pressed))
+/* a held note key (rows PA7 / PA8) is read with its row driven - the pill's
+ * resistance, not the matrix diode - and its column's LEDs dark on the tick
+ * that reads it (a lit LED lifts the reading): the Easel twin of keytouch.h
+ * (Felucca's aftertouch). Without the drive the rows read open, the raw
+ * pressure stays ~0 and velocity / the pressure CV never move. */
+#define FM1_INPUT_DRIVE(col, rowbit) \
+    (FM1_KEYMAP[rowbit][col] >= 14 && ((fm1_in.notes >> (FM1_KEYMAP[rowbit][col] - 14)) & 1u))
+#define FM1_INPUT_LED_OK(col, rowbit) !FM1_INPUT_DRIVE(col, rowbit)
 
 #include "fm1_input.h"            /* boards/fm1: keys, encoders, buttons, LEDs, pot */
 
