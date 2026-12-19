@@ -144,9 +144,12 @@ uint8_t easel_ui_page_param(uint8_t page, uint8_t edit, uint8_t slot)
     if (slot > 5u)
         return P_NONE;
     if (page == EASEL_UI_PAGE_SCOPE) {
+        /* the edit layer no longer duplicates the 208C edit knobs: the five
+         * shared parameters are gone, the scope zoom stays and the free
+         * slots are room for later scope parameters (P_NONE = unmapped) */
         static const uint8_t sc[2][6] = {
             { P_SC_CH, P_SC_TB, P_TIMBRE, P_FM, P_LPG1_LVL, P_LPG2_LVL },
-            { P_OSC_FINE, P_SC_VZ, P_MOD_FREQ, P_MOD_DEST, P_LPG1_CUT, P_LPG2_CUT },
+            { P_NONE, P_SC_VZ, P_NONE, P_NONE, P_NONE, P_NONE },
         };
         return sc[edit ? 1 : 0][slot];
     }

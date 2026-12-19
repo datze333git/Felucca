@@ -270,7 +270,7 @@ static void ed_page_scope(const easel_ui_state_t *ui, const easel_engine_state_t
     static const uint8_t VZQ[4] = { 2, 3, 4, 5 };   /* x1.0, x1.5, x2.0, x2.5 (quarters of the old x2 scale) */
     uint32_t i;
     int32_t x0 = 12, y0 = 112, step, vz;
-    if (ui->edit) {                                 /* second layer: the tweaks + the scope zoom */
+    if (ui->edit) {                                 /* second layer: the scope zoom (the other edit slots are free) */
         ed_title("SCOPE EDIT", "5/7");
         ed_knob_page(ui, eng);
         return;
