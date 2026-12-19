@@ -133,10 +133,21 @@ static void test_modals_leds(void)
     CHECKEQ(ui.save_pending, 1, "SAVE on the save page confirms");
     tap(EASEL_BTN_HOME, 126000);
     easel_ui_handle_button(&ui, E, EASEL_BTN_HOME, 1, 130000);
+    easel_ui_leds(&ui, E, 130000);
+    CHECKEQ(ui.led[EASEL_BTN_HOME], EASEL_LED_ON, "HOME held: the page LED until the cue");
+    easel_ui_leds(&ui, E, 130000 + HOLD_CUE_MS);
+    CHECKEQ(ui.led[EASEL_BTN_HOME], EASEL_LED_BREATH, "HOME held: the hold cue breathes");
     easel_ui_handle_button(&ui, E, EASEL_BTN_HOME, 0, 130000 + HOLD_MS + 10);
     CHECKEQ(ui.page, EASEL_UI_MODAL_CAL, "long HOME -> CALIBRATE");
+    easel_ui_leds(&ui, E, 131000);
+    CHECKEQ(ui.led[EASEL_BTN_HOME], EASEL_LED_OFF, "the CAL modal lights no page LED");
     tap(EASEL_BTN_HOME, 132000);
     CHECKEQ(ui.page, EASEL_UI_PAGE_208C, "HOME leaves CALIBRATE");
+    easel_ui_handle_button(&ui, E, EASEL_BTN_HOME, 1, 133000);
+    easel_ui_handle_button(&ui, E, EASEL_BTN_HOME, 0, 133000 + HOLD_MS + 10);
+    CHECKEQ(ui.page, EASEL_UI_MODAL_CAL, "long HOME -> CALIBRATE again");
+    tap(EASEL_BTN_PLAY, 134000);
+    CHECKEQ(ui.page, EASEL_UI_PAGE_208C, "PLAY leaves CALIBRATE (the screen's hint)");
 
     fresh();
     easel_ui_handle_encoder(&ui, E, EASEL_ENC_KNOB1, 1, 200000);

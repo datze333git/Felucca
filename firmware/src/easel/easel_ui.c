@@ -14,6 +14,7 @@
 #include "easel_ui.h"
 
 #define HOLD_MS   800u           /* long-press threshold (SAVE, HOME) */
+#define HOLD_CUE_MS 250u         /* HOME held this long: the LED breathes (the hold is registering) */
 #define IDLE_MS   5000u          /* autosave idle guard */
 #define PB_THRESH 2              /* PATCH toggle: detents before a cable connects / cuts */
 #define ALL_STRIPS 7u
@@ -860,6 +861,11 @@ void easel_ui_leds(easel_ui_state_t *ui, const easel_engine_state_t *eng, uint32
     case EASEL_UI_MODAL_SAVE: ui->led[EASEL_BTN_SAVE] = EASEL_LED_ON; break;
     default: break;
     }
+    /* HOME held: from HOLD_CUE_MS on the LED breathes, so the hold visibly
+     * registers (released after HOLD_MS it opens the CALIBRATE screen) */
+    if (!is_modal(ui) && ui->btn_held[EASEL_BTN_HOME] &&
+        ui->btn_t0[EASEL_BTN_HOME] && ms - ui->btn_t0[EASEL_BTN_HOME] >= HOLD_CUE_MS)
+        ui->led[EASEL_BTN_HOME] = EASEL_LED_BREATH;
     if (ui->edit) ui->led[EASEL_BTN_EDIT] = EASEL_LED_ON;
     if (ui->master_focus) ui->led[EASEL_BTN_GLO] = EASEL_LED_ON;
     if (ui->oct) { ui->led[EASEL_BTN_OCTDN] = EASEL_LED_DIM; ui->led[EASEL_BTN_OCTUP] = EASEL_LED_DIM; }

@@ -354,6 +354,7 @@ static void ed_cal(const easel_engine_state_t *eng)
     cv_text(120, 54, &AF_S, n, EB_INK);
     cv_text(150, 54, &AF_S, "/1023", EB_DIM);
     cv_text(4, 78, &AF_S, eng->porta_q15 ? "PORTA ON" : "PORTA OFF", EB_DIM);
+    cv_text(ed_cx(&AF_S, "PLAY = EXIT"), 224, &AF_S, "PLAY = EXIT", EB_DIM);
 }
 
 /* one page in full-screen coordinates; the strip is chosen by cv_oy */
