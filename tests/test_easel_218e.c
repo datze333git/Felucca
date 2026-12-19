@@ -23,7 +23,28 @@ int main(void)
     uint32_t i;
 
     easel_218e_init(&kb);
-    easel_218e_set_portamento(&kb, 16384);      /* ~ 2.5 s glide */
+
+    /* PORTA curve regression (quadratic: subtle ~5 ms at 1 %, ~5 s at 100 %).
+     * glide_k is the Q24 per-sample slew; larger = faster = shorter glide. */
+    {
+        uint32_t v, mono = 1;
+        int32_t prev;
+        easel_218e_set_portamento(&kb, 0);
+        CHECKEQ(kb.glide_k, 0, "porta 0: glide off");
+        easel_218e_set_portamento(&kb, 1);
+        CHECK(kb.glide_k > 10000, "porta 1: fast, subtle glide");
+        prev = kb.glide_k;
+        for (v = 2; v <= 32767u; v++) {
+            easel_218e_set_portamento(&kb, (int32_t)v);
+            if (kb.glide_k > prev)
+                mono = 0;
+            prev = kb.glide_k;
+        }
+        CHECK(mono, "glide_k never rises with the PORTA knob");
+        CHECK(kb.glide_k < 200, "porta 32767: slow, extreme glide");
+    }
+
+    easel_218e_set_portamento(&kb, 16384);      /* ~ 1.25 s glide (quadratic) */
     easel_218e_set_pressure(&kb, 8192);
 
     easel_osc_init(&osc);

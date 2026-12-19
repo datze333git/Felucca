@@ -171,12 +171,18 @@ void easel_218e_set_pressure(easel_218e_state_t *s, int32_t p_q15)
 void easel_218e_set_portamento(easel_218e_state_t *s, int32_t glide_q15)
 {
     uint32_t ms, t;
+    uint64_t v;
     glide_q15 = clampi(glide_q15, 0, 32767);
     if (glide_q15 == 0) {               /* 0 = no glide at all */
         s->glide_k = 0;
         return;
     }
-    ms = 10u + ((uint32_t)glide_q15 * 4990u) / 32767u;          /* 10..5000 ms (32-bit) */
+    /* quadratic glide time: ~5 ms at 1 %, ~5 s at 100 %. The old linear
+     * 10..5000 ms map made even 1 % an already audible swoop (~60 ms) and
+     * compressed the usable range; low settings now stay subtle and the
+     * whole knob travel stays perceptible. */
+    v = (uint64_t)glide_q15;
+    ms = 5u + (uint32_t)((v * v * 4995u) / ((uint64_t)32767u * 32767u)); /* 5..5000 ms */
     t = (ms * 44100u) / 1000u + 1u;                             /* samples */
     s->glide_k = (int32_t)((1u << 24) / t);                     /* Q24 */
 }
